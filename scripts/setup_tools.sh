@@ -19,9 +19,9 @@ fetch() { # name url ref
 }
 
 run() { # name output-binary function
-  name=$1; out=$2; fn=$3
+  name=$1; out=$2; fn=$3; tag=${4:-}
   if [ -e "$BIN/$out" ]; then SUMMARY="$SUMMARY\n$name: ok (already built)"; return; fi
-  if ( set -e; $fn ) > "$LOGS/$name.log" 2>&1 && [ -e "$BIN/$out" ]; then
+  if ( set -e; $fn "$name" "$tag" ) > "$LOGS/$name.log" 2>&1 && [ -e "$BIN/$out" ]; then
     SUMMARY="$SUMMARY\n$name: ok"
   else
     SUMMARY="$SUMMARY\n$name: FAILED (see tools/logs/$name.log)"
@@ -63,49 +63,81 @@ b_books() {
   ln -sf "$BOOKS/8moves_v3.pgn" "$BIN/book-main"
 }
 
-b_mufasa() { fetch mufasa https://github.com/mononices/mufasa v0.2.1
-  cd "$SRC/mufasa"
+# Reference engines. Each is built in tools/src/<rung name> and installed as tools/bin/<rung name>.
+
+b_mufasa() { fetch "$1" https://github.com/mononices/mufasa "$2"
+  cd "$SRC/$1"
   [ "$OS" = Darwin ] && sed -i '' 's/-static-libstdc++//g; s/-static-libgcc//g; s/ -static\b//g' CMakeLists.txt
   rm -rf build; uvx cmake -S . -B build -DCMAKE_BUILD_TYPE=Release; uvx cmake --build build -j"$JOBS"
-  f=$(find build -maxdepth 3 -type f -perm -u+x -iname 'mufasa*' | head -1); cp "$f" "$BIN/mufasa"; }
+  f=$(find build -maxdepth 3 -type f -perm -u+x -iname 'mufasa*' | head -1); cp "$f" "$BIN/$1"; }
 
-b_blunders() { fetch blunders https://github.com/paulolemus/blunders 0.1.0
-  cd "$SRC/blunders"; cargo build --release --locked --bin blunders || cargo build --release --bin blunders
-  cp target/release/blunders "$BIN/blunders"; }
+b_blunders() { fetch "$1" https://github.com/paulolemus/blunders "$2"
+  cd "$SRC/$1"; cargo build --release --locked --bin blunders || cargo build --release --bin blunders
+  cp target/release/blunders "$BIN/$1"; }
 
-b_rustic() { fetch rustic https://codeberg.org/mvanthoor/rustic alpha-3.0.0
-  cd "$SRC/rustic"; cargo build --release
-  f=$(find target/release -maxdepth 1 -type f -perm -u+x -iname 'rustic*' | head -1); cp "$f" "$BIN/rustic"; }
+b_rustic() { fetch "$1" https://codeberg.org/mvanthoor/rustic "$2"
+  cd "$SRC/$1"; cargo build --release
+  f=$(find target/release -maxdepth 1 -type f -perm -u+x -iname 'rustic*' | head -1); cp "$f" "$BIN/$1"; }
 
-b_stash() { fetch stash https://github.com/mhouppin/stash-bot v17.0
-  cd "$SRC/stash/src"; make clean >/dev/null 2>&1 || true
+b_bbc() { fetch "$1" https://github.com/maksimKorzh/bbc "$2"
+  # The makefile at this tag names a file that does not exist, so compile the source directly.
+  cd "$SRC/$1"
+  if [ "$OS" = Darwin ]; then
+    # BBC has a global variable called time, which clashes with the C library's time() on macOS.
+    # This header pulls in the system headers with that function renamed, so the source compiles unchanged.
+    printf '#define time libc_time\n#include <time.h>\n#include <sys/time.h>\n#include <sys/select.h>\n#include <unistd.h>\n#include <stdlib.h>\n#include <stdio.h>\n#include <string.h>\n#undef time\n' > macos_shim.h
+    cc -Ofast -include macos_shim.h "src/bbc_$2.c" -o "$BIN/$1"
+  else
+    cc -Ofast "src/bbc_$2.c" -o "$BIN/$1"
+  fi; }
+
+b_stash() { fetch "$1" https://github.com/mhouppin/stash-bot "$2"
+  cd "$SRC/$1/src"; make clean >/dev/null 2>&1 || true
   if [ "$ARCH" = x86_64 ]; then make -j"$JOBS" ARCH=x86-64-modern || make -j"$JOBS"; else make -j"$JOBS" ARCH=generic || make -j"$JOBS"; fi
-  f=$(find . -maxdepth 1 -type f -perm -u+x -iname 'stash*' | head -1); cp "$f" "$BIN/stash"; }
+  f=$(find . -maxdepth 1 -type f -perm -u+x -iname 'stash*' | head -1); cp "$f" "$BIN/$1"; }
 
-b_blunder() { fetch blunder https://github.com/deanmchris/blunder v8.5.5
-  cd "$SRC/blunder"; GO=$(go_bin); GOFLAGS=-mod=mod "$GO" build -o "$BIN/blunder" ./blunder; }
+b_blunder() { fetch "$1" https://github.com/deanmchris/blunder "$2"
+  cd "$SRC/$1"; GO=$(go_bin); GOFLAGS=-mod=mod "$GO" build -o "$BIN/$1" ./blunder; }
 
-b_weiss() { fetch weiss https://github.com/TerjeKir/weiss v1.0
-  cd "$SRC/weiss/src"; make clean >/dev/null 2>&1 || true; make -j"$JOBS"
-  f=$(find .. -maxdepth 2 -type f -perm -u+x -iname 'weiss*' | head -1); cp "$f" "$BIN/weiss"; }
+b_weiss() { fetch "$1" https://github.com/TerjeKir/weiss "$2"
+  cd "$SRC/$1/src"; make clean >/dev/null 2>&1 || true; make -j"$JOBS"
+  f=$(find .. -maxdepth 2 -type f -perm -u+x -iname 'weiss*' | head -1); cp "$f" "$BIN/$1"; }
 
-b_ethereal() { fetch ethereal https://github.com/AndyGrant/Ethereal v12.75
-  cd "$SRC/ethereal/src"; make clean >/dev/null 2>&1 || true
+b_ethereal() { fetch "$1" https://github.com/AndyGrant/Ethereal "$2"
+  cd "$SRC/$1/src"; make clean >/dev/null 2>&1 || true
   if [ "$ARCH" = arm64 ] || [ "$ARCH" = aarch64 ]; then make -j"$JOBS" armv8 || make -j"$JOBS"; else make -j"$JOBS"; fi
-  f=$(find . -maxdepth 1 -type f -perm -u+x -iname 'ethereal*' | head -1); cp "$f" "$BIN/ethereal"; }
+  f=$(find . -maxdepth 1 -type f -perm -u+x -iname 'ethereal*' | head -1); cp "$f" "$BIN/$1"; }
 
-b_stockfish() { fetch stockfish https://github.com/official-stockfish/Stockfish sf_19
-  cd "$SRC/stockfish/src"
+b_stockfish() { fetch "$1" https://github.com/official-stockfish/Stockfish "$2"
+  cd "$SRC/$1/src"
   case "$OS-$ARCH" in Darwin-arm64) a=apple-silicon ;; *-x86_64) a=x86-64-avx2 ;; *) a=armv8 ;; esac
   make net; make -j"$JOBS" profile-build ARCH=$a COMP=$([ "$OS" = Darwin ] && echo clang || echo gcc)
-  cp stockfish "$BIN/stockfish"; }
+  cp stockfish "$BIN/$1"; }
 
-ALL="fastchess:fastchess ordo:ordo books:book-main mufasa:mufasa blunders:blunders rustic:rustic stash:stash blunder:blunder weiss:weiss ethereal:ethereal stockfish:stockfish"
+# name : file that marks it as installed : build function : version tag
+ALL="
+fastchess:fastchess:b_fastchess:
+ordo:ordo:b_ordo:
+books:book-main:b_books:
+mufasa-0.2.1:mufasa-0.2.1:b_mufasa:v0.2.1
+blunders-0.1.0:blunders-0.1.0:b_blunders:0.1.0
+rustic-alpha-1:rustic-alpha-1:b_rustic:alpha-1
+rustic-alpha-3.0.0:rustic-alpha-3.0.0:b_rustic:alpha-3.0.0
+bbc-1.1:bbc-1.1:b_bbc:1.1
+stash-17.0:stash-17.0:b_stash:v17.0
+stash-19.0:stash-19.0:b_stash:v19.0
+blunder-8.5.5:blunder-8.5.5:b_blunder:v8.5.5
+weiss-1.0:weiss-1.0:b_weiss:v1.0
+weiss-1.3:weiss-1.3:b_weiss:v1.3
+ethereal-12.75:ethereal-12.75:b_ethereal:v12.75
+stockfish-19:stockfish-19:b_stockfish:sf_19
+"
 WANT="${*:-}"
-for pair in $ALL; do
-  name=${pair%%:*}; out=${pair##*:}
+for entry in $ALL; do
+  name=$(echo "$entry" | cut -d: -f1); out=$(echo "$entry" | cut -d: -f2)
+  fn=$(echo "$entry" | cut -d: -f3); tag=$(echo "$entry" | cut -d: -f4)
   if [ -n "$WANT" ]; then case " $WANT " in *" $name "*) ;; *) continue ;; esac; fi
   echo "building $name ..."
-  run "$name" "$out" "b_$name"
+  run "$name" "$out" "$fn" "$tag"
 done
 printf "$SUMMARY\n"

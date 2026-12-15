@@ -1,6 +1,6 @@
 name = "ethereal-12.75"
 kind = "reference"
-cmd = "tools/bin/ethereal"
+cmd = "tools/bin/ethereal-12.75"
 published = { list = "CCRL Blitz, 1 CPU", rating = 3425, error = 11, dated = "2026-12-12" }
 
 [options]

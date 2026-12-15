@@ -1,0 +1,8 @@
+name = "bbc-1.1"
+kind = "reference"
+cmd = "tools/bin/bbc-1.1"
+published = { list = "CCRL Blitz, 1 CPU", rating = 2018, error = 17, dated = "2026-12-12" }
+notes = "On macOS it is compiled through a small header that renames the C library's time(), because BBC has a global variable of that name. On Linux it compiles unchanged."
+
+[options]
+Hash = 16

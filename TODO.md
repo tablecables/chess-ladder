@@ -19,7 +19,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [ ] Tutor session on Elo and paired-game statistics, state saved in `learning/stage0.md` (Colin)
 - [ ] Tests for the Stage 0 kernel (agent)
 - [ ] Stage 0 kernel: Elo expected score and the rating fit (Colin)
-- [ ] Decide whether to add four reference engines to close the gaps (Rustic Alpha 1, BBC 1.1, Stash 19.0, Weiss 1.3). Blocks the widened pool. (Colin)
+- [x] Add four reference engines to close the gaps: Rustic Alpha 1, BBC 1.1, Stash 19.0, Weiss 1.3 (agent)
 - [ ] Widen: one-ply player, all reference engines, pool connectivity checks, results page (agent)
 - [ ] Install `uv` and the Rust toolchain on `cpu-48`, then run the setup script there (agent)
 - [ ] Run command for `cpu-48` in a Herdr space, with a progress line (agent)

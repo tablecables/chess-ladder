@@ -1,0 +1,4 @@
+name = "rustic-alpha-1"
+kind = "reference"
+cmd = "tools/bin/rustic-alpha-1"
+published = { list = "CCRL Blitz, 1 CPU", rating = 1550, error = 21, dated = "2026-12-12" }

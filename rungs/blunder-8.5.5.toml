@@ -1,6 +1,6 @@
 name = "blunder-8.5.5"
 kind = "reference"
-cmd = "tools/bin/blunder"
+cmd = "tools/bin/blunder-8.5.5"
 published = { list = "CCRL Blitz, 1 CPU", rating = 2662, error = 11, dated = "2026-12-12" }
 
 [options]

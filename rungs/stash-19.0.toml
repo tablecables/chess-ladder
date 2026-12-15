@@ -1,0 +1,7 @@
+name = "stash-19.0"
+kind = "reference"
+cmd = "tools/bin/stash-19.0"
+published = { list = "CCRL Blitz, 1 CPU", rating = 2472, error = 18, dated = "2026-12-12" }
+
+[options]
+Hash = 16
