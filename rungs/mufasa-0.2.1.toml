@@ -1,0 +1,5 @@
+name = "mufasa-0.2.1"
+kind = "reference"
+cmd = "tools/bin/mufasa"
+published = { list = "CCRL Blitz, 1 CPU", rating = 1089, error = 21, dated = "2026-12-12" }
+notes = "Has no options. The line of play it reports often disagrees with the move it makes, so the match runner prints a warning per move. The moves themselves are legal."

@@ -1,0 +1,9 @@
+name = "weiss-1.0"
+kind = "reference"
+cmd = "tools/bin/weiss"
+published = { list = "CCRL Blitz, 1 CPU", rating = 2896, error = 17, dated = "2026-12-12" }
+
+[options]
+Hash = 16
+Threads = 1
+NoobBook = false

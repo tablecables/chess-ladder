@@ -1,0 +1,8 @@
+name = "blunder-8.5.5"
+kind = "reference"
+cmd = "tools/bin/blunder"
+published = { list = "CCRL Blitz, 1 CPU", rating = 2662, error = 11, dated = "2026-12-12" }
+
+[options]
+Hash = 16
+UseBook = false

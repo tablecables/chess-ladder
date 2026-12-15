@@ -1,0 +1,7 @@
+name = "rustic-alpha-3.0.0"
+kind = "reference"
+cmd = "tools/bin/rustic"
+published = { list = "CCRL Blitz, 1 CPU", rating = 1792, error = 16, dated = "2026-12-12" }
+
+[options]
+Hash = 16

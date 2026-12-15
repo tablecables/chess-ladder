@@ -30,3 +30,6 @@ __pycache__/
 target/
 bin/
 .DS_Store
+
+# installed tools, engine sources and books
+tools/

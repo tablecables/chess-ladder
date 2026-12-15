@@ -1,0 +1,8 @@
+name = "ethereal-12.75"
+kind = "reference"
+cmd = "tools/bin/ethereal"
+published = { list = "CCRL Blitz, 1 CPU", rating = 3425, error = 11, dated = "2026-12-12" }
+
+[options]
+Hash = 16
+Threads = 1

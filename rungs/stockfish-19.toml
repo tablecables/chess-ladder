@@ -1,0 +1,8 @@
+name = "stockfish-19"
+kind = "reference"
+cmd = "tools/bin/stockfish"
+published = { list = "CCRL Blitz, 1 CPU", rating = 3792, error = 9, dated = "2026-12-12" }
+
+[options]
+Hash = 16
+Threads = 1
