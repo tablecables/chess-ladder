@@ -1,0 +1,15 @@
+# Copy to local.toml and fill in. local.toml is gitignored.
+
+[machines.cpu-48]
+ssh_host = "your-cpu-host"
+work_dir = "/path/on/that/machine"
+scratch_dir = "/path/to/large/temporary/disk"
+
+[machines.a100]
+ssh_host = "your-gpu-host"
+work_dir = "/path/on/that/machine"
+
+[storage]
+# Durable store for datasets, weights, run outputs and traces.
+# Scripts are only ever given this prefix.
+url = "abfss://<container>@<account>.dfs.core.windows.net/<prefix>/"

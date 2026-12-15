@@ -1,0 +1,15 @@
+[project]
+name = "chess-ladder"
+version = "0.1.0"
+description = "One chess player per method, all rated on one harness."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["harness", "kernels"]

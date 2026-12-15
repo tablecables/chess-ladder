@@ -1,0 +1,32 @@
+# local-only config and guard lists (real hostnames, storage paths)
+local.toml
+.guard/
+.env
+.env.*
+
+# data, weights and run outputs never enter git
+data/raw/
+data/derived/
+*.pgn
+*.pgn.zst
+*.zst
+*.bin
+*.binpack
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.nnue
+runs/*
+!runs/.gitkeep
+traces/
+
+# tools and builds
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+target/
+bin/
+.DS_Store
