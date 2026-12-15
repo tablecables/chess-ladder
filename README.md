@@ -12,13 +12,16 @@ The plan is in [SPEC.md](SPEC.md), the working queue is in [TODO.md](TODO.md), a
 | `search/` | Rust alpha-beta search with swappable evaluators |
 | `nets/` | Models, training, the searchless and tree-search players |
 | `kernels/` | Small hand-written reference implementations and their tests |
+| `anchors/` | The weak anchor players: random and greedy-capture |
 | `rungs/` | One named config per rated player |
+| `matches/` | One file per match: who plays, how many openings, which rules |
+| `results/` | Ratings and charts per run |
 | `scripts/` | Tool setup and the publishing guard |
 | `docs/adr/` | Short records of the decisions that were real trade-offs |
 | `viewer/` | Terminal and web game viewers |
 | `learning/` | Tutor session state per stage |
 | `data/` | Download and preprocessing scripts (data itself is not in git) |
-| `runs/` | Per-run configs and logs (not in git) |
+| `runs/` | Game files and logs per run (not in git) |
 
 ## Setup
 
@@ -32,6 +35,16 @@ git config core.hooksPath .githooks
 ```
 
 `scripts/setup_tools.sh` needs a C and C++ compiler, `make`, `cargo` and `uv`. It downloads its own copy of Go.
+
+## Rating a match
+
+```
+uv run python -m harness.run matches/pipeline-check.toml       # play, fit, chart and record one match
+uv run python -m viewer.replay runs/<run id>/games.pgn         # list the games of a run
+uv run python -m viewer.replay runs/<run id>/games.pgn 1       # step through game 1 in the terminal
+```
+
+A run smoke-tests every player, plays the games with fastchess, fits ratings with Ordo, and writes `results/<run id>/ratings.json` and `ratings.png`. The 95% intervals come from refitting resampled opening pairs.
 
 ## Licence
 

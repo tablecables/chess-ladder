@@ -13,12 +13,14 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Glossary and five decision records (agent)
 - [x] Reference engines: build each from source at its pinned tag, one rung file each (agent)
 - [x] Smoke test that every player must pass before a rated run (agent)
-- [ ] Thinnest slice: random vs greedy-capture, about 100 games, one command gives game files, a rating with error bars and a plot (agent)
-- [ ] Plain terminal viewer that replays a stored game (agent)
+- [x] Thinnest slice built: one command gives game files, ratings with intervals and a chart. Checked on two reference engines (agent)
+- [x] Random and greedy-capture players (agent)
+- [x] Plain terminal viewer that replays a stored game (agent)
 - [ ] One-line guess at the random vs greedy-capture gap (Colin)
+- [ ] Run `matches/first-slice.toml` with that guess. Not before the guess exists. (agent)
 - [ ] Tutor session on Elo and paired-game statistics, state saved in `learning/stage0.md` (Colin)
-- [ ] Tests for the Stage 0 kernel (agent)
-- [ ] Stage 0 kernel: Elo expected score and the rating fit (Colin)
+- [x] Tests for the Stage 0 kernel, in `kernels/test_stage0_elo.py` (agent)
+- [ ] Stage 0 kernel: `expected_score` and `fit_ratings` in `kernels/stage0_elo.py` (Colin)
 - [x] Add four reference engines to close the gaps: Rustic Alpha 1, BBC 1.1, Stash 19.0, Weiss 1.3 (agent)
 - [ ] Widen: one-ply player, all reference engines, pool connectivity checks, results page (agent)
 - [ ] Install `uv` and the Rust toolchain on `cpu-48`, then run the setup script there (agent)
@@ -37,6 +39,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 ## Ideas
 
 - Terminal viewer polish: look at libghostty and Vercel's terminal library, two iterations at most.
+- Weak anchors report nothing per move, so their game records have no clock or policy data. Have them report the chance they gave the move they played.
 - World models, off Stage 6.
 - Guess the eval, with the ladder's nets, Jev and a human as contestants.
 - Sharpness and human-intuitiveness measures from the per-move logs.

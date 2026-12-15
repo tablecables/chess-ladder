@@ -1,0 +1,65 @@
+{
+ "run_id": "20261215-110818-pipeline-check",
+ "match": "pipeline-check",
+ "stage": "0",
+ "commit": "88ff0bc",
+ "machine": "laptop",
+ "concurrency": 8,
+ "started": "2026-12-15T16:08:23Z",
+ "seconds": 171.1,
+ "time_control": "10+0.1",
+ "max_moves": 300,
+ "book": "8moves_v3.pgn",
+ "seed": 1,
+ "openings": 20,
+ "games": 40,
+ "games_planned": 40,
+ "endings": {
+  "normal": 40
+ },
+ "forfeits": 0,
+ "anchor": {
+  "player": "blunder-8.5.5",
+  "rating": 2662.0
+ },
+ "pairs": [
+  {
+   "a": "blunder-8.5.5",
+   "b": "stash-19.0",
+   "games": 40,
+   "wins": 28,
+   "draws": 9,
+   "losses": 3,
+   "score": 0.8125,
+   "pentanomial": [
+    0,
+    2,
+    1,
+    7,
+    10
+   ]
+  }
+ ],
+ "rated": true,
+ "problems": [],
+ "ratings": [
+  {
+   "player": "blunder-8.5.5",
+   "rating": 2662.0,
+   "low": null,
+   "high": null,
+   "games": 40,
+   "points": 32.5,
+   "score": 0.8125
+  },
+  {
+   "player": "stash-19.0",
+   "rating": 2407.27,
+   "low": 2254.71,
+   "high": 2514.81,
+   "games": 40,
+   "points": 7.5,
+   "score": 0.1875
+  }
+ ]
+}

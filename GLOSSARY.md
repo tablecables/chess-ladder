@@ -63,6 +63,14 @@ _Avoid_: Model (unqualified), network
 The one measuring stick: it plays matches between players and returns ratings with error bars.
 _Avoid_: Benchmark, test suite
 
+**Match**:
+A fixed set of players, openings and rules, played as one run. Every pair of players meets.
+_Avoid_: Tournament, gauntlet (unless only some pairs meet)
+
+**Opening pair**:
+The two games two players play from the same opening, one with each colour. It is the unit that intervals are resampled over.
+_Avoid_: Game pair, round
+
 **Pool**:
 The set of players rated together in one fit, so their ratings share a scale.
 _Avoid_: League, ladder (for this meaning)
@@ -77,6 +85,10 @@ A reference engine's rating on a public rating list, shown next to its Harness E
 **Game record**:
 The stored account of one rated game: its moves plus per-move evaluation, effort and timing.
 _Avoid_: PGN (when the per-move data matters), log
+
+**Interval**:
+The range a rating would plausibly fall in if the match were played again, at 95%. A side can have no limit when too few results pin it down.
+_Avoid_: Error bar (for the concept), margin, plus or minus
 
 **Frontier**:
 The plot of Harness Elo against training compute, time per move and model size.

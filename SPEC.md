@@ -86,6 +86,10 @@ chess-ladder/
   docs/adr/  # short records of the decisions that were real trade-offs
   ledger.jsonl  LEDGER.md   # event log, and the table generated from it
   harness/   # match runner, Elo fitting, puzzle benchmark, plots, results page
+  anchors/   # the weak anchor players
+  matches/   # one file per match: who plays, how many openings, which rules
+  results/   # ratings and charts per run (the small results that stay in git)
+  scripts/   # tool setup and the publishing guard
   viewer/    # terminal and web game viewers, reading the stored game record
   search/    # Rust: one alpha-beta search, evaluator adapters, UCI
   nets/      # Python: models, training, the net seam, searchless and PUCT players
@@ -93,10 +97,10 @@ chess-ladder/
   rungs/     # one named config per rated player
   learning/  # tutor state blocks per stage
   data/      # download + preprocessing scripts (data gitignored)
-  runs/      # configs + logs per run
+  runs/      # game files and logs per run (not in git)
 ```
 
-Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (matches, pentanomial stats, SPRT), `Ordo` or BayesElo (joint rating pool), Stockfish (pinned version), Lc0 + Maia weights.
+Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (matches, SPRT), `Ordo` (joint rating fit), Stockfish (pinned version), Lc0 + Maia weights.
 
 ## Harness rules (the comparison contract)
 
@@ -109,9 +113,10 @@ Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (mat
   - *A/B changes:* the same control, stopped by SPRT. Declare `elo0`, `elo1`, the Elo model, alpha, beta and a game cap in the ledger first; hitting the cap is an "inconclusive" result. SPRT gives a decision, not an effect size, so the reported gain and its error bars come from a separate fixed-size match.
   - *Reproducible checks:* a fixed node count, which is hardware-independent. Exact replay is claimed only for deterministic players (single thread, cleared hash, pinned weights). Strength-limited Stockfish and batched-inference players are stochastic and are assessed by repeated runs. Not every reference engine can take part: measured on 2026-12-15, Mufasa, Blunders, BBC, both Weiss versions and Ethereal 12.75 ignore a node limit, and Blunder 8.5.5 honours one but does not repeat exactly. Fixed-node checks against reference engines therefore use Rustic, Stash and Stockfish. The smoke test reports this for every player.
 - **Opponents within about ±200 of the player.** Lopsided scores blow up the error bars.
-- **Sample size:** 400 games gives about ±35 Elo (95%), 1,000 about ±21. Report pentanomial error bars over paired openings.
+- **Sample size:** 400 games gives about ±35 Elo (95%), 1,000 about ±21.
+- **Fit and error bars:** Ordo fits the ratings, set to the standard Elo curve, with a draw counted as half a win and half a loss. The 95% intervals come from refitting 1,000 resampled copies of the results, where the unit resampled is an opening pair. An interval side that cannot be measured is reported as having no limit, not as a number.
 - **Opening book:** a named book (e.g. UHO or 8moves) played as colour-swapped pairs. Deterministic players otherwise replay the same game. Keep a separate held-out book for final ratings.
-- **Adjudication fixed up front:** a move cap, tablebase and rule-based draws, illegal move = loss. No eval-based draw or resign rules in cross-family rated games, because players report evals on different scales. Log the termination reason of every game. Searchless nets often can't convert won positions, so this rule matters.
+- **Adjudication fixed up front:** a cap of 300 moves, tablebase and rule-based draws, illegal move = loss. No eval-based draw or resign rules in cross-family rated games, because players report evals on different scales. Log the termination reason of every game. Searchless nets often can't convert won positions, so this rule matters.
 - **Seeds:** compare options on the same seed. Also run 3+ seeds once per model family to measure seed noise.
 - **Per-move logging:** every rated game stores eval, depth or nodes, time used, and policy probability where the player has one. The side quests then need no re-runs.
 - **Frontier:** two 2D plots, Elo vs training compute and Elo vs time per move, with point size = parameters. Record the cost of teacher data (Stockfish labels) separately.

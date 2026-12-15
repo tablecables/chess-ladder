@@ -4,3 +4,4 @@ Generated from `ledger.jsonl` by `uv run python -m harness.ledger render`. Do no
 
 | Run | Planned (UTC) | Stage | Kind | Config | Machine | Commit | CPU h | GPU h | Result | Lesson |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 20261215-110818-pipeline-check | 2026-12-15T16:08:18Z | 0 | match | matches/pipeline-check.toml | laptop | 88ff0bc | 0.394 | 0.0 | {"forfeits": 0, "games": 40, "ratings": {"blunder-8.5.5": [2662, null, null], "stash-19.0": [2407, 2255, 2515]}} | The pipeline works end to end. The measured gap was 255 against a published 190, inside the interval. Forty games leave an interval about 260 points wide, so a single pairing needs far more games to say anything precise. |
