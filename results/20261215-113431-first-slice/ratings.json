@@ -1,0 +1,65 @@
+{
+ "run_id": "20261215-113431-first-slice",
+ "match": "first-slice",
+ "stage": "0",
+ "commit": "fa43fa3",
+ "machine": "laptop",
+ "concurrency": 8,
+ "started": "2026-12-15T16:34:31Z",
+ "seconds": 5.7,
+ "time_control": "10+0.1",
+ "max_moves": 300,
+ "book": "8moves_v3.pgn",
+ "seed": 1,
+ "openings": 50,
+ "games": 100,
+ "games_planned": 100,
+ "endings": {
+  "normal": 100
+ },
+ "forfeits": 0,
+ "anchor": {
+  "player": "random",
+  "rating": 0.0
+ },
+ "pairs": [
+  {
+   "a": "greedy-capture",
+   "b": "random",
+   "games": 100,
+   "wins": 17,
+   "draws": 83,
+   "losses": 0,
+   "score": 0.585,
+   "pentanomial": [
+    0,
+    0,
+    35,
+    13,
+    2
+   ]
+  }
+ ],
+ "rated": true,
+ "problems": [],
+ "ratings": [
+  {
+   "player": "greedy-capture",
+   "rating": 59.64,
+   "low": 34.86,
+   "high": 88.74,
+   "games": 100,
+   "points": 58.5,
+   "score": 0.585
+  },
+  {
+   "player": "random",
+   "rating": 0.0,
+   "low": null,
+   "high": null,
+   "games": 100,
+   "points": 41.5,
+   "score": 0.415
+  }
+ ]
+}
