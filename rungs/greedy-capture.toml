@@ -1,0 +1,4 @@
+name = "greedy-capture"
+kind = "weak-anchor"
+cmd = ".venv/bin/python -m anchors.greedy_capture"
+notes = "Takes the most valuable piece it can capture this move, otherwise moves at random. No look-ahead and no idea of checkmate."

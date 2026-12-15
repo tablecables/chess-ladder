@@ -146,7 +146,8 @@ async def node_limit(player: Player, root: Path = ROOT, timeout: float = 30.0,
 
 
 async def check(player: Player, root: Path = ROOT, move_timeout: float = 30.0,
-                node_guard: float = NODE_GUARD_SECONDS) -> Report:
+                node_guard: float = NODE_GUARD_SECONDS, probe_nodes: bool = True) -> Report:
+    """Run every check on one player. `probe_nodes=False` skips the node-limit report, which is slow."""
     report = Report(player.name)
 
     def note(problem: str) -> None:
@@ -205,7 +206,7 @@ async def check(player: Player, root: Path = ROOT, move_timeout: float = 30.0,
             if report.ok:
                 note("did not quit when asked")
 
-    if report.ok:
+    if report.ok and probe_nodes:
         report.node_limit = await node_limit(player, root, move_timeout, node_guard)
     return report
 

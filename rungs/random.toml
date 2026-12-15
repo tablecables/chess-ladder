@@ -1,0 +1,4 @@
+name = "random"
+kind = "weak-anchor"
+cmd = ".venv/bin/python -m anchors.random_player"
+notes = "Any legal move, each with equal chance."

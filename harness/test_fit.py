@@ -1,0 +1,162 @@
+import math
+
+import pytest
+
+from harness import fit
+from harness.fit import Game
+
+needs_ordo = pytest.mark.skipif(not fit.ORDO.exists(), reason="Ordo is not installed; run scripts/setup_tools.sh")
+
+
+def series(a, b, wins, draws, losses):
+    """Games between a and b from a's point of view, colours alternating."""
+    games = []
+    for i, score in enumerate([1.0] * wins + [0.5] * draws + [0.0] * losses):
+        games.append(Game(a, b, score, str(i // 2)) if i % 2 == 0 else Game(b, a, 1 - score, str(i // 2)))
+    return games
+
+
+def by_name(ratings):
+    return {r.player: r for r in ratings}
+
+
+def test_read_games_takes_headers_and_skips_unfinished_games(tmp_path):
+    pgn = tmp_path / "g.pgn"
+    pgn.write_text(
+        '[Event "x"]\n[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "1-0"]\n[Termination "normal"]\n\n1. e4 {+0.1/5 0.1s} 1-0\n\n'
+        '[Event "x"]\n[Round "1"]\n[White "b"]\n[Black "a"]\n[Result "1/2-1/2"]\n\n1. d4 1/2-1/2\n\n'
+        '[Event "x"]\n[Round "2"]\n[White "a"]\n[Black "b"]\n[Result "*"]\n\n*\n')
+    assert fit.read_games(pgn) == [Game("a", "b", 1.0, "1", "normal"), Game("b", "a", 0.5, "1", "")]
+
+
+def test_read_games_handles_bare_headers_and_several_files(tmp_path):
+    one, two = tmp_path / "1.pgn", tmp_path / "2.pgn"
+    one.write_text('[White "a"]\n[Black "b"]\n[Result "0-1"]\n\n0-1\n\n[White "b"]\n[Black "a"]\n[Result "0-1"]\n\n0-1\n')
+    two.write_text('[White "a"]\n[Black "c"]\n[Result "1/2-1/2"]\n\n1/2-1/2\n')
+    assert fit.read_games(one, two) == [Game("a", "b", 0.0), Game("b", "a", 0.0), Game("a", "c", 0.5)]
+
+
+def test_a_mixed_result_can_be_rated():
+    assert fit.problems(series("a", "b", 6, 2, 2)) == []
+
+
+def test_a_single_draw_is_enough_to_break_a_sweep():
+    assert fit.problems(series("a", "b", 9, 1, 0)) == []
+
+
+def test_a_clean_sweep_cannot_be_rated():
+    found = fit.problems(series("a", "b", 10, 0, 0))
+    assert len(found) == 1 and "never took a point" in found[0] and found[0].endswith("a | b")
+
+
+def test_unlinked_pools_cannot_be_rated():
+    found = fit.problems(series("a", "b", 3, 2, 3) + series("c", "d", 3, 2, 3))
+    assert found == ["no games link these groups: a, b | c, d"]
+
+
+def test_a_sweep_inside_a_bigger_pool_is_found():
+    # a and b trade points, c trades with nobody: it lost every game.
+    games = series("a", "b", 4, 2, 4) + series("a", "c", 6, 0, 0) + series("b", "c", 6, 0, 0)
+    found = fit.problems(games)
+    assert len(found) == 1 and found[0].endswith("a, b | c")
+
+
+def test_a_chain_of_upsets_links_everyone():
+    # a beats b, b beats c, and c takes one draw off a: every gap is measurable.
+    games = series("a", "b", 5, 0, 1) + series("b", "c", 5, 0, 1) + series("a", "c", 5, 1, 0)
+    assert fit.problems(games) == []
+
+
+def test_one_player_is_not_a_pool():
+    assert fit.problems([]) == ["there are fewer than two players"]
+
+
+def test_rate_refuses_what_it_cannot_measure():
+    with pytest.raises(fit.Unrateable) as err:
+        fit.rate(series("a", "b", 10, 0, 0), anchor="b")
+    assert err.value.problems == fit.problems(series("a", "b", 10, 0, 0))
+
+
+@needs_ordo
+@pytest.mark.parametrize("wins, draws, losses", [(60, 30, 10), (50, 0, 50), (10, 80, 10), (1, 0, 99)])
+def test_two_players_match_the_elo_formula(wins, draws, losses):
+    total = wins + draws + losses
+    score = (wins + draws / 2) / total
+    expected_gap = 400 * math.log10(score / (1 - score))
+    ratings = by_name(fit.rate(series("a", "b", wins, draws, losses), anchor="b", resamples=0))
+    assert ratings["a"].rating == pytest.approx(expected_gap, abs=0.02)
+    assert ratings["b"].rating == 0.0
+    assert ratings["a"].games == total and ratings["a"].points == pytest.approx(score * total)
+
+
+@needs_ordo
+def test_draws_count_as_half_a_win_and_half_a_loss():
+    with_draws = by_name(fit.rate(series("a", "b", 20, 40, 0), anchor="b", resamples=0))
+    without = by_name(fit.rate(series("a", "b", 40, 0, 20), anchor="b", resamples=0))
+    assert with_draws["a"].rating == pytest.approx(without["a"].rating, abs=0.02)
+
+
+@needs_ordo
+def test_three_players_satisfy_expected_equals_actual():
+    games = series("a", "b", 60, 20, 20) + series("b", "c", 50, 30, 20) + series("a", "c", 25, 3, 2)
+    ratings = by_name(fit.rate(games, anchor="c", resamples=0))
+    for name in "abc":
+        expected = 0.0
+        for g in games:
+            if name in (g.white, g.black):
+                other = g.black if g.white == name else g.white
+                expected += 1 / (1 + 10 ** ((ratings[other].rating - ratings[name].rating) / 400))
+        assert expected == pytest.approx(ratings[name].points, abs=0.05)
+
+
+@needs_ordo
+def test_the_anchor_sets_the_scale_and_gets_no_error_bar():
+    games = series("a", "b", 60, 30, 10)
+    at_zero = by_name(fit.rate(games, anchor="b", resamples=100))
+    at_2000 = by_name(fit.rate(games, anchor="b", anchor_rating=2000, resamples=0))
+    assert at_2000["b"].rating == 2000
+    assert at_2000["a"].rating - 2000 == pytest.approx(at_zero["a"].rating, abs=0.02)
+    assert at_zero["b"].low is None and at_zero["b"].high is None
+    assert at_zero["a"].low < at_zero["a"].rating < at_zero["a"].high
+
+
+@needs_ordo
+def test_more_games_give_a_tighter_interval():
+    few = by_name(fit.rate(series("a", "b", 24, 12, 4), anchor="b", resamples=300))["a"]
+    many = by_name(fit.rate(series("a", "b", 240, 120, 40), anchor="b", resamples=300))["a"]
+    assert (many.high - many.low) < (few.high - few.low) / 2
+
+
+@needs_ordo
+def test_the_same_seed_gives_the_same_interval():
+    games = series("a", "b", 24, 12, 4)
+    first, second = (by_name(fit.rate(games, anchor="b", resamples=100, seed=3))["a"] for _ in range(2))
+    assert (first.low, first.high) == (second.low, second.high)
+
+
+@needs_ordo
+def test_a_gap_that_rests_on_one_draw_has_no_upper_limit():
+    # a wins 49 games and draws one. Many resamples miss that one draw, and then a's rating has no ceiling.
+    rating = by_name(fit.rate(series("a", "b", 49, 1, 0), anchor="b", resamples=200))["a"]
+    assert rating.high == math.inf and math.isfinite(rating.low) and rating.low > 0
+
+
+@needs_ordo
+def test_pairing_is_respected_when_resampling():
+    # Every opening is won once by each side, so every opening pair is worth exactly 1 point each.
+    # Resampling whole pairs can never move the score off 50%, so the interval has no width.
+    games = [g for i in range(40) for g in (Game("a", "b", 1.0, str(i)), Game("b", "a", 1.0, str(i)))]
+    rating = by_name(fit.rate(games, anchor="b", resamples=100))["a"]
+    assert rating.rating == pytest.approx(0, abs=0.02)
+    assert rating.low == pytest.approx(0, abs=0.02) and rating.high == pytest.approx(0, abs=0.02)
+
+
+def test_head_to_head_counts_games_and_opening_pairs():
+    games = [Game("a", "b", 1.0, "1"), Game("b", "a", 0.0, "1"),      # a wins both: 2 points
+             Game("a", "b", 0.5, "2"), Game("b", "a", 1.0, "2"),      # draw and loss: 0.5 points
+             Game("a", "b", 1.0, "3")]                                # no partner
+    (row,) = fit.head_to_head(games)
+    assert (row["a"], row["b"], row["games"]) == ("a", "b", 5)
+    assert (row["wins"], row["draws"], row["losses"]) == (3, 1, 1)
+    assert row["score"] == pytest.approx(0.7)
+    assert row["pentanomial"] == [0, 1, 0, 0, 1]

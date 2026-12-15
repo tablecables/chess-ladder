@@ -1,0 +1,7 @@
+name = "first-slice"
+stage = "0"
+players = ["random", "greedy-capture"]
+openings = 50
+anchor = "random"
+anchor_rating = 0
+notes = "The first rated match: the two weakest anchors against each other."

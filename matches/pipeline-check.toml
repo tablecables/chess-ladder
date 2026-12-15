@@ -1,0 +1,6 @@
+name = "pipeline-check"
+stage = "0"
+players = ["blunder-8.5.5", "stash-19.0"]
+openings = 20
+anchor = "blunder-8.5.5"
+notes = "Two reference engines about 190 published points apart, to check the whole pipeline end to end."
