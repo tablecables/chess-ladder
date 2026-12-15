@@ -1,0 +1,100 @@
+# Chess ladder
+
+A learning project that builds one chess player per method and rates them all on one harness, to compare playing strength against compute and model size.
+
+## Language
+
+### The path
+
+**Ladder**:
+The ordered sequence of stages, from the harness to the final push.
+_Avoid_: Roadmap, curriculum
+
+**Stage**:
+One step of the ladder, with something to learn, something to build and a condition for being done.
+_Avoid_: Phase, milestone, level
+
+**Branch**:
+A side experiment that hangs off one stage, reuses the harness or the game records, and starts with a bounded first experiment.
+_Avoid_: Side quest, tangent
+
+**Push**:
+The final stage, where the remaining budget goes into the single best method.
+
+**Learning gate**:
+A condition on the learner, not the code, that a stage must meet to count: a passing kernel and a passed tutor session.
+
+**Kernel**:
+A short, hand-written reference implementation of a stage's core idea, which the agent-written code must agree with.
+_Avoid_: Exercise, oracle, snippet
+
+**Reference mode**:
+A deliberately plain way of running the search, with no pruning extras, whose results are comparable with a kernel.
+
+### Players
+
+**Player**:
+Anything that can be given a position and return a move, and so can be rated.
+_Avoid_: Bot, agent, engine (when meaning any player)
+
+**Rung**:
+One named, fixed configuration of a player that gets a rating.
+_Avoid_: Variant, entry
+
+**Weak anchor**:
+A trivial player (random, greedy-capture, one-ply) that fixes the bottom of the pool.
+_Avoid_: Baseline
+
+**Reference engine**:
+An outside engine at a pinned version with a published rating, used to fix the scale and to state the headline.
+_Avoid_: Anchor (unqualified), opponent, benchmark engine
+
+**Evaluator**:
+The part of a search player that scores a position. The search stays the same while the evaluator changes.
+_Avoid_: Eval function, scorer
+
+**Net**:
+A trained model that maps a position to a move distribution and a value.
+_Avoid_: Model (unqualified), network
+
+### Measuring
+
+**Harness**:
+The one measuring stick: it plays matches between players and returns ratings with error bars.
+_Avoid_: Benchmark, test suite
+
+**Pool**:
+The set of players rated together in one fit, so their ratings share a scale.
+_Avoid_: League, ladder (for this meaning)
+
+**Harness Elo**:
+A rating on the pool's own scale. It is not a human rating and not a rating from any website.
+_Avoid_: Elo (unqualified), rating (when the scale matters)
+
+**Published rating**:
+A reference engine's rating on a public rating list, shown next to its Harness Elo but never mixed with it.
+
+**Game record**:
+The stored account of one rated game: its moves plus per-move evaluation, effort and timing.
+_Avoid_: PGN (when the per-move data matters), log
+
+**Frontier**:
+The plot of Harness Elo against training compute, time per move and model size.
+_Avoid_: Pareto chart, leaderboard
+
+### Bookkeeping
+
+**Run**:
+One execution of a match, a training job or a data job, with a fixed config and commit.
+_Avoid_: Job, experiment
+
+**Ledger**:
+The append-only record of every run: what was planned, what resulted and what was learned.
+_Avoid_: Log, journal
+
+**Guess**:
+A one-line estimate with a range, written before a run. "No prior" is a valid guess.
+_Avoid_: Prediction, hypothesis
+
+**Trace**:
+The saved record of an agent-run research loop: the configs tried, the results and the transcripts.

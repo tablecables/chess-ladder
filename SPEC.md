@@ -82,7 +82,8 @@ Three seams, each with more than one adapter:
 
 ```
 chess-ladder/
-  SPEC.md  AGENTS.md  TODO.md
+  SPEC.md  AGENTS.md  TODO.md  GLOSSARY.md
+  docs/adr/  # short records of the decisions that were real trade-offs
   ledger.jsonl  LEDGER.md   # event log, and the table generated from it
   harness/   # match runner, Elo fitting, puzzle benchmark, plots, results page
   viewer/    # terminal and web game viewers, reading the stored game record
@@ -101,6 +102,7 @@ Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (mat
 
 - **"Harness Elo," not real Elo.** Fit one joint pool: weak anchors (random, greedy-capture, 1-ply material) → ladder players → reference engines → Maia nets. Never mix it with Lichess or chess.com numbers.
 - **Reference engines:** a handful of open-source engines from a public rating list (CCRL), spanning weak to strong, each pinned to a version and built from source. One of them fixes the scale, and the plot shows each one's published rating next to its harness rating. Stockfish at fixed `UCI_Elo` (needs `UCI_LimitStrength=true`) stays in the pool as a secondary reference, because its limiter adds random mistakes and makes a noisy opponent.
+- **The reference set** (CCRL Blitz single-CPU ratings, list dated 2026-12-12): Mufasa 0.2.1 (1089), Blunders 0.1.0 (1265), Rustic Alpha 3.0.0 (1792), Stash 17.0 (2296), Blunder 8.5.5 (2662), Weiss 1.0 (2896), Ethereal 12.75 (3425), Stockfish 19 (3792). An engine stays in the set only if it builds from source and plays our time control without crashes or time losses.
 - **The pool must be estimable.** Every player is connected to the rest through games, and no group has only wins or only losses against the others. Stage 0 has a wide gap between the weak anchors and Stockfish, so bridge it with the weaker reference engines, and with Stockfish at fixed low node counts if a gap remains. The fitter checks both conditions and refuses to report a rating that fails them.
 - **Time controls:**
   - *Ratings and the frontier:* 10s+0.1s, 1 thread, fixed hash.
@@ -190,6 +192,7 @@ The ladder is the trunk. Side branches are welcome under one rule: a branch hang
   2. *Jev as a position judge:* on the guess-the-eval set, "which side is better, and by how much" as an ordered score, and "is this position sharp" as a yes/no.
   3. *Only if 1 and 2 look promising:* Jev as a one-off prior at the search root. Never inside the tree; it is far too slow per call.
 - **Lichess BOT account:** a public showcase and an outside check, reported separately from harness Elo.
+- **Submission to a public rating list (CCRL):** a stretch goal for the Stage 7 engine. Testers decide what they add.
 - Scaling-law fits.
 
 ## AGENTS.md seed

@@ -9,7 +9,9 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Repo setup, guardrails, first commit (agent)
 - [x] Append-only ledger log with a generated table (agent)
 - [ ] Tools: fastchess, Ordo, an opening book, installed by one pinned script (agent)
-- [ ] Reference engines: shortlist from the CCRL list, pick, build from source (agent, pick reviewed together)
+- [x] Reference engines: shortlist from the CCRL list and pick the set of eight (agent, pick reviewed together)
+- [x] Glossary and five decision records (agent)
+- [ ] Reference engines: build each from source at its pinned tag, drop any that crash or lose on time (agent)
 - [ ] Thinnest slice: random vs greedy-capture, about 100 games, one command gives game files, a rating with error bars and a plot (agent)
 - [ ] Plain terminal viewer that replays a stored game (agent)
 - [ ] One-line guess at the random vs greedy-capture gap (Colin)
@@ -31,14 +33,14 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 
 ## Ideas
 
-- Glossary and decision records for the project (see the domain-modelling question).
 - Terminal viewer polish: look at libghostty and Vercel's terminal library, two iterations at most.
 - World models, off Stage 6.
 - Guess the eval, with the ladder's nets, Jev and a human as contestants.
 - Sharpness and human-intuitiveness measures from the per-move logs.
 - Jev as a player, as a position judge, and as a prior at the search root.
 - Maia-style human move model.
-- Lichess bot account as a public showcase.
+- Lichess bot account as a public showcase and outside check.
+- Submit the Stage 7 engine to the CCRL rating list.
 - Scaling-law fits.
 - Agent research loops in Stage 7, with traces saved.
 
