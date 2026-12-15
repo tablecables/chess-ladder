@@ -1,42 +1,30 @@
-"""Stage 0 kernel: the Elo expected score, and a rating fit.
+"""Tests for the Stage 0 kernel: the Elo expected score and a rating fit.
 
-This file is the exercise. The kernel is yours to write, by hand, in
-`kernels/stage0_elo.py`. Each test below is skipped until the function it needs
-exists, so you can write one function at a time.
-
-Write two functions.
-
-    expected_score(rating_a, rating_b) -> float
-        The score A is expected to get per game against B, from 0 to 1.
-
-    fit_ratings(results, anchor, anchor_rating=0.0) -> dict[str, float]
-        `results` is a list of (player_a, player_b, score_of_a). The score is
-        1 if A won, 0.5 for a draw and 0 if A lost.
-        Return a rating for every player, with `anchor` fixed at
-        `anchor_rating`, chosen so that every player's expected total score
-        equals its actual total score.
-        You may assume the results can be rated. The harness checks that
-        before it fits anything.
-
-Run the tests with:
+The lesson, with the contract for each function, is in `lessons/stage0/README.md`.
+The kernel is written by hand in `kernels/stage0_elo.py`. Each test is skipped
+until the hand case is done and the function it needs exists.
 
     uv run pytest kernels -q
-
-The last test compares your fit with the harness's own, which is done by Ordo.
 """
 
 import importlib
 import importlib.util
 import os
 import random
+from itertools import combinations
 
 import pytest
+
+from lessons import core as lesson
 
 # The tests can be pointed at another implementation of the same two functions.
 MODULE = os.environ.get("STAGE0_KERNEL", "kernels.stage0_elo")
 
 
 def kernel(name):
+    if "STAGE0_KERNEL" not in os.environ:
+        if not lesson.hand_done(lesson.load("stage0"), lesson.progress(lesson.events("stage0"))):
+            pytest.skip("do the hand case first: uv run python -m lessons hand stage0")
     if importlib.util.find_spec(MODULE) is None:
         pytest.skip(f"{MODULE} does not exist yet")
     module = importlib.import_module(MODULE)
@@ -145,6 +133,30 @@ def test_expected_totals_equal_actual_totals_for_every_player():
         assert expected == pytest.approx(actual, abs=0.01)
 
 
+def random_pool(seed):
+    """Results between three to five players, with every pair linked by at least one draw."""
+    rng = random.Random(seed)
+    players = list("abcde")[:rng.randint(3, 5)]
+    results = [(a, b, 0.5) for a, b in combinations(players, 2)]
+    for a, b in combinations(players, 2):
+        results += [(a, b, rng.choice([1.0, 1.0, 0.5, 0.0])) for _ in range(rng.randint(4, 20))]
+    rng.shuffle(results)
+    return players, results
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_random_pools_reach_expected_equals_actual(seed):
+    fit_ratings, expected_score = kernel("fit_ratings"), kernel("expected_score")
+    players, results = random_pool(seed)
+    ratings = fit_ratings(results, anchor=players[-1], anchor_rating=1200)
+    assert ratings[players[-1]] == pytest.approx(1200, abs=1e-6)
+    for name in players:
+        actual = sum(s if a == name else 1 - s for a, b, s in results if name in (a, b))
+        expected = sum(expected_score(ratings[a], ratings[b]) if a == name else expected_score(ratings[b], ratings[a])
+                       for a, b, s in results if name in (a, b))
+        assert expected == pytest.approx(actual, abs=0.01)
+
+
 def test_a_lopsided_result_still_converges():
     fit_ratings = kernel("fit_ratings")
     ratings = fit_ratings(series("a", "b", 99, 0, 1), anchor="b")
@@ -163,3 +175,40 @@ def test_the_kernel_agrees_with_the_harness_fit():
     mine = fit_ratings(results, anchor="d", anchor_rating=1500)
     for name in "abcd":
         assert mine[name] == pytest.approx(harness[name], abs=0.1)
+    for seed in (11, 12):
+        players, results = random_pool(seed)
+        games = [fit.Game(a, b, score) for a, b, score in results]
+        harness = {r.player: r.rating for r in fit.rate(games, anchor=players[0], resamples=0)}
+        mine = fit_ratings(results, anchor=players[0])
+        for name in players:
+            assert mine[name] == pytest.approx(harness[name], abs=0.1)
+
+
+# ---- part two: performance_rating -------------------------------------------
+
+def test_an_even_score_against_equal_opponents_gives_their_rating():
+    performance_rating = kernel("performance_rating")
+    assert performance_rating([1600, 1600, 1600, 1600], 2.0) == pytest.approx(1600, abs=0.05)
+
+
+def test_one_opponent_matches_the_two_player_fit():
+    performance_rating = kernel("performance_rating")
+    assert performance_rating([1500], 0.75) == pytest.approx(1500 + 190.8485, abs=0.05)
+    assert performance_rating([2000], 0.25) == pytest.approx(2000 - 190.8485, abs=0.05)
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_expected_total_at_the_performance_rating_equals_the_score(seed):
+    performance_rating, expected_score = kernel("performance_rating"), kernel("expected_score")
+    rng = random.Random(seed)
+    opponents = [rng.randint(1000, 2600) for _ in range(rng.randint(2, 12))]
+    score = rng.randint(1, 2 * len(opponents) - 1) / 2
+    rating = performance_rating(opponents, score)
+    assert sum(expected_score(rating, other) for other in opponents) == pytest.approx(score, abs=0.005)
+
+
+def test_a_better_score_means_a_higher_performance_rating():
+    performance_rating = kernel("performance_rating")
+    opponents = [1400, 1750, 1900, 2100]
+    ratings = [performance_rating(opponents, score) for score in (0.5, 1.0, 2.0, 3.0, 3.5)]
+    assert ratings == sorted(ratings) and len(set(ratings)) == len(ratings)

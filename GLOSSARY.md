@@ -22,11 +22,35 @@ _Avoid_: Side quest, tangent
 The final stage, where the remaining budget goes into the single best method.
 
 **Learning gate**:
-A condition on the learner, not the code, that a stage must meet to count: a passing kernel and a passed tutor session.
+A condition on the learner, not the code, that a stage must meet to count: a kernel that passes and has been rewritten, and a passed tutor session.
 
 **Kernel**:
 A short, hand-written reference implementation of a stage's core idea, which the agent-written code must agree with.
 _Avoid_: Exercise, oracle, snippet
+
+**Lesson**:
+Everything the learner works through for one kernel: the contract, the hand case, the hints, the learn note and what follows a pass.
+_Avoid_: Exercise, tutorial, course
+
+**Contract**:
+The part of a lesson that says what the kernel's functions must do, and never how.
+_Avoid_: Spec (which means SPEC.md), instructions
+
+**Hand case**:
+A few small cases the learner works out and answers before writing any code.
+_Avoid_: Prediction, warm-up, quiz
+
+**Hint level**:
+One of four steps of help for a function, from "which behaviour fails" to a worked case on other numbers. Only the last may contain code.
+_Avoid_: Clue, tip
+
+**Learn note**:
+The short explanation of a kernel's idea, opened only after the learner's own attempt.
+_Avoid_: Solution, tutorial, theory
+
+**Rewrite**:
+Writing a kernel again from a blank file, two or more days after it first passed.
+_Avoid_: Review, redo
 
 **Reference mode**:
 A deliberately plain way of running the search, with no pruning extras, whose results are comparable with a kernel.

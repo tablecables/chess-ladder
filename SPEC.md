@@ -17,8 +17,8 @@
 - One living ledger: config, guess, machine alias, commit, CPU/GPU hours, result, lesson. The source of truth is `ledger.jsonl`, an append-only event log written by the harness. `LEDGER.md` is generated from it and never edited by hand.
 - One working queue (`TODO.md`): current steps, what is next, and an inbox for ideas.
 - **A stage counts when both learning gates pass:**
-  1. The stage's kernel is hand-written and its tests pass.
-  2. A socratic-tutor session on the stage topic reaches 4/5. Its state block is saved in `learning/<stage>.md`.
+  1. The stage's kernel is hand-written, its tests pass, and it has been written again from a blank file at least two days later.
+  2. A socratic-tutor session on the stage topic, held after the first attempt at the kernel, reaches 4/5. Its state block is saved in `learning/<stage>.md`.
 - **Guesses are a habit, not a gate.** Before a run, write a one-line guess with a range in the ledger. "No prior" is a valid entry. Don't spend time on it.
 - **Every long run is watchable:** it prints a compact progress line (step or games done, current metric, rate, time left) and writes the same to its run folder.
 
@@ -31,13 +31,32 @@
 
 | Stage | Kernel | What it checks |
 |---|---|---|
-| 0 | Elo expected score and a maximum-likelihood rating fit | The harness fit on a small pool |
+| 0 | Elo expected score, a maximum-likelihood rating fit, and a performance rating | The harness fit on a small pool |
 | 1 | Negamax with alpha-beta | Rust reference-mode score at shallow depth |
 | 2 | Texel loss and one gradient step | The tuner's loss and gradient |
 | 3 | NNUE accumulator incremental update, in integers | Rust accumulator after make/unmake, bit for bit |
 | 4 | One attention block and the policy loss | The training model's forward pass |
 | 5 | PUCT selection rule and value backup | Child selection and backup signs |
 | 6 | Self-play training targets from a recorded trajectory | The self-play data writer |
+
+## Kernel lessons
+
+Each kernel comes with a lesson in `lessons/<stage>/`, built from the research in `docs/research/kernel-lesson-design.md`. The order is fixed:
+
+1. **Recall:** two or three questions on earlier kernels, answered from memory.
+2. **Contract:** what the functions must do, never how.
+3. **Hand case:** a few small cases worked out and answered before any code. The kernel tests stay closed until then.
+4. **Attempt:** a plan in the learner's own words, then one function at a time against the tests.
+5. **Learn note:** a short explanation with a worked example, opened after the attempt.
+6. **Explain,** then the tutor session, which uses the learner's code as its material.
+7. **Compare** with the agent-written counterpart, which is written only after the kernel passes.
+8. **Change:** one follow-up that alters the requirement.
+9. **Rewrite** from a blank file at least two days later.
+
+- **Hints cost something.** There are four levels per function, opened one at a time with `python -m lessons hint`. Each needs a 25-minute wait, one written line before and one after. Levels 1 to 3 contain no code. Every use is logged in `learning/<stage>.jsonl`.
+- **Agents and the tutor follow the same levels** and never write kernel code.
+- **Attempt first is the default.** For a stage where nearly everything is new at once, the learn note may come first. That is decided per stage.
+- **Hand-roll what the project exists to teach, and borrow the plumbing.** Once a kernel passes, the agent-written counterpart replaces any outside tool that did the same job, and the outside tool stays only as a cross-check in tests. For Stage 0, our own rating fit replaces Ordo. Running games stays with fastchess, and chess rules in Python stay with python-chess.
 
 ## Hardware
 
@@ -94,13 +113,14 @@ chess-ladder/
   search/    # Rust: one alpha-beta search, evaluator adapters, UCI
   nets/      # Python: models, training, the net seam, searchless and PUCT players
   kernels/   # hand-written Python kernels and their tests
+  lessons/   # one lesson per kernel: contract, hand case, hints and learn note
   rungs/     # one named config per rated player
-  learning/  # tutor state blocks per stage
+  learning/  # per stage: the log of the lesson, the learner's notes and the tutor's state
   data/      # download + preprocessing scripts (data gitignored)
   runs/      # game files and logs per run (not in git)
 ```
 
-Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (matches, SPRT), `Ordo` (joint rating fit), Stockfish (pinned version), Lc0 + Maia weights.
+Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (matches, SPRT), `Ordo` (joint rating fit, until our own fit replaces it after the Stage 0 kernel), Stockfish (pinned version), Lc0 + Maia weights.
 
 ## Harness rules (the comparison contract)
 
@@ -200,17 +220,9 @@ The ladder is the trunk. Side branches are welcome under one rule: a branch hang
 - **Submission to a public rating list (CCRL):** a stretch goal for the Stage 7 engine. Testers decide what they add.
 - Scaling-law fits.
 
-## AGENTS.md seed
+## Agent rules
 
-- Read SPEC.md, TODO.md and LEDGER.md first.
-- Don't write or edit anything in `kernels/` except tests: the kernels are hand-written. Review them only when asked.
-- Agent-written code that has a kernel must pass the agreement test against it.
-- Every player speaks UCI and passes `harness/smoke` before a rated run.
-- Rated runs follow the harness rules: pinned versions, fixed time control/threads/hash, the named book, per-move logging.
-- Before any run, record it with `harness.ledger plan`, with a one-line guess if there is one. Record the result and CPU/GPU hours with `finish`. Never edit `ledger.jsonl` or `LEDGER.md` by hand.
-- Tests before trust: Elo fitter, data dedupe/leakage checks, NNUE incremental-vs-full eval.
-- Follow the publishing guardrails: aliases only, no keys, no data or weights in git.
-- Small, reviewable PRs. Note any new dependency.
+The rules for coding agents live in `AGENTS.md`.
 
 ## First session prompt
 

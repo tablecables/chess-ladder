@@ -12,6 +12,7 @@ The plan is in [SPEC.md](SPEC.md), the working queue is in [TODO.md](TODO.md), a
 | `search/` | Rust alpha-beta search with swappable evaluators |
 | `nets/` | Models, training, the searchless and tree-search players |
 | `kernels/` | Small hand-written reference implementations and their tests |
+| `lessons/` | One lesson per kernel: the contract, hand case, hints and learn note |
 | `anchors/` | The weak anchor players: random and greedy-capture |
 | `rungs/` | One named config per rated player |
 | `matches/` | One file per match: who plays, how many openings, which rules |
@@ -45,6 +46,17 @@ uv run python -m viewer.replay runs/<run id>/games.pgn 1       # step through ga
 ```
 
 A run smoke-tests every player, plays the games with fastchess, fits ratings with Ordo, and writes `results/<run id>/ratings.json` and `ratings.png`. The 95% intervals come from refitting resampled opening pairs.
+
+## Working through a kernel lesson
+
+```
+uv run python -m lessons start stage0     # then read lessons/stage0/README.md
+uv run python -m lessons hand stage0      # the hand case, answered before any code
+uv run pytest kernels -q                  # the kernel's tests
+uv run python -m lessons status stage0    # where you stand
+```
+
+The kernel in `kernels/` is written by hand. Hints and the learn note are kept encoded so they are not read by accident, and the `lessons` command opens them one at a time and logs it.
 
 ## Licence
 

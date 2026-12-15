@@ -15,7 +15,7 @@ package = false
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-testpaths = ["harness", "anchors", "kernels", "viewer"]
+testpaths = ["harness", "anchors", "kernels", "viewer", "lessons"]
 
 [dependency-groups]
 dev = [

@@ -3,3 +3,4 @@
 {"at":"2026-12-15T16:14:14Z","event":"note","lesson":"The pipeline works end to end. The measured gap was 255 against a published 190, inside the interval. Forty games leave an interval about 260 points wide, so a single pairing needs far more games to say anything precise.","run_id":"20261215-110818-pipeline-check"}
 {"at":"2026-12-15T16:34:31Z","commit":"fa43fa3","config":"matches/first-slice.toml","event":"planned","kind":"match","machine":"laptop","run_id":"20261215-113431-first-slice","stage":"0"}
 {"at":"2026-12-15T16:34:38Z","cpu_hours":0.016,"event":"finished","gpu_hours":0.0,"result":{"forfeits":0,"games":100,"ratings":{"greedy-capture":[60,35,89],"random":[0,null,null]}},"run_id":"20261215-113431-first-slice"}
+{"at":"2026-12-15T20:54:41Z","event":"note","lesson":"Elo is mainly driven by wins and losses. Greedy-capture gets better at not losing, but it does not aim for checkmate, so it cannot win many more games.","run_id":"20261215-113431-first-slice"}

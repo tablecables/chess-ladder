@@ -18,10 +18,15 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Plain terminal viewer that replays a stored game (agent)
 - [x] One-line guess at the random vs greedy-capture gap (Colin)
 - [x] Run `matches/first-slice.toml` with that guess (agent)
-- [ ] One-line lesson from the first match, recorded in the ledger (Colin)
-- [ ] Tutor session on Elo and paired-game statistics, state saved in `learning/stage0.md` (Colin)
+- [x] One-line lesson from the first match, recorded in the ledger (Colin)
 - [x] Tests for the Stage 0 kernel, in `kernels/test_stage0_elo.py` (agent)
-- [ ] Stage 0 kernel: `expected_score` and `fit_ratings` in `kernels/stage0_elo.py` (Colin)
+- [x] Stage 0 lesson: contract, hand case, hint levels, learn note, and the `lessons` command (agent)
+- [ ] Stage 0 hand case: `uv run python -m lessons hand stage0` (Colin)
+- [ ] Stage 0 kernel: `expected_score`, `fit_ratings`, then `performance_rating`, in `kernels/stage0_elo.py` (Colin)
+- [ ] Explain in `learning/stage0.md`, then the tutor session on Elo ratings and the rating fit (Colin)
+- [ ] Replace Ordo in the harness with our own rating fit, which must agree with the kernel. Keep Ordo as a cross-check in tests. Only after the kernel passes. (agent)
+- [ ] Compare the kernel with that fit, and make flashcards for the facts (Colin)
+- [ ] Rewrite the kernel from a blank file, two or more days after it first passes (Colin)
 - [x] Add four reference engines to close the gaps: Rustic Alpha 1, BBC 1.1, Stash 19.0, Weiss 1.3 (agent)
 - [ ] Widen: one-ply player, all reference engines, pool connectivity checks, results page (agent)
 - [ ] Install `uv` and the Rust toolchain on `cpu-48`, then run the setup script there (agent)
@@ -49,6 +54,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - Lichess bot account as a public showcase and outside check.
 - Submit the Stage 7 engine to the CCRL rating list.
 - Scaling-law fits.
+- A second kernel for the stopping rule of A/B tests (SPRT), when A/B testing starts in Stage 2.
 - Agent research loops in Stage 7, with traces saved.
 
 ## Done
