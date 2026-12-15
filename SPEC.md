@@ -14,7 +14,8 @@
 - Build the measuring stick first. A player doesn't count until the harness has rated it.
 - Breadth first in Stages 1–6, so the frontier gets drawn. Depth waits for Stage 7.
 - Give each method a bounded first experiment.
-- One living ledger (`LEDGER.md`): config, guess, machine alias, CPU/GPU hours, result, lesson.
+- One living ledger: config, guess, machine alias, commit, CPU/GPU hours, result, lesson. The source of truth is `ledger.jsonl`, an append-only event log written by the harness. `LEDGER.md` is generated from it and never edited by hand.
+- One working queue (`TODO.md`): current steps, what is next, and an inbox for ideas.
 - **A stage counts when both learning gates pass:**
   1. The stage's kernel is hand-written and its tests pass.
   2. A socratic-tutor session on the stage topic reaches 4/5. Its state block is saved in `learning/<stage>.md`.
@@ -81,7 +82,8 @@ Three seams, each with more than one adapter:
 
 ```
 chess-ladder/
-  SPEC.md  AGENTS.md  LEDGER.md
+  SPEC.md  AGENTS.md  TODO.md
+  ledger.jsonl  LEDGER.md   # event log, and the table generated from it
   harness/   # match runner, Elo fitting, puzzle benchmark, plots, results page
   viewer/    # terminal and web game viewers, reading the stored game record
   search/    # Rust: one alpha-beta search, evaluator adapters, UCI
@@ -192,19 +194,19 @@ The ladder is the trunk. Side branches are welcome under one rule: a branch hang
 
 ## AGENTS.md seed
 
-- Read SPEC.md and LEDGER.md first.
+- Read SPEC.md, TODO.md and LEDGER.md first.
 - Don't write or edit anything in `kernels/` except tests: the kernels are hand-written. Review them only when asked.
 - Agent-written code that has a kernel must pass the agreement test against it.
 - Every player speaks UCI and passes `harness/smoke` before a rated run.
 - Rated runs follow the harness rules: pinned versions, fixed time control/threads/hash, the named book, per-move logging.
-- Before any training run, write its config into LEDGER.md, with a one-line guess if there is one. Log machine alias and CPU/GPU hours.
+- Before any run, record it with `harness.ledger plan`, with a one-line guess if there is one. Record the result and CPU/GPU hours with `finish`. Never edit `ledger.jsonl` or `LEDGER.md` by hand.
 - Tests before trust: Elo fitter, data dedupe/leakage checks, NNUE incremental-vs-full eval.
 - Follow the publishing guardrails: aliases only, no keys, no data or weights in git.
 - Small, reviewable PRs. Note any new dependency.
 
 ## First session prompt
 
-> Read SPEC.md. Set up the repo skeleton, `uv` project, AGENTS.md, LEDGER.md and the publishing guardrails (per-repo git identity, .gitignore, pre-push secret scan). Build Stage 0 as a tracer bullet: a fastchess runner with a named opening book and colour-swapped pairs, weak anchor players (random, greedy-capture, 1-ply material), a verified set of reference engines from CCRL, a joint Ordo fit with error bars, per-move logging, the frontier plot, a generated results page and a plain terminal game viewer, all from one command. Write the tests for the Stage 0 kernel but not the kernel itself. Don't start Stage 1.
+> Read SPEC.md. Set up the repo skeleton, `uv` project, AGENTS.md, TODO.md, the ledger and the publishing guardrails (per-repo git identity, .gitignore, pre-push secret scan). Build Stage 0 as a tracer bullet: a fastchess runner with a named opening book and colour-swapped pairs, weak anchor players (random, greedy-capture, 1-ply material), a verified set of reference engines from CCRL, a joint Ordo fit with error bars, per-move logging, the frontier plot, a generated results page and a plain terminal game viewer, all from one command. Write the tests for the Stage 0 kernel but not the kernel itself. Don't start Stage 1.
 
 ## Reading list (by stage)
 

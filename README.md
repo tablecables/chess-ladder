@@ -2,7 +2,7 @@
 
 One chess player per method, from a classic search engine to a self-play neural net, all rated on one harness. The result is a plot of playing strength against compute and model size.
 
-The plan is in [SPEC.md](SPEC.md). Every run is recorded in [LEDGER.md](LEDGER.md).
+The plan is in [SPEC.md](SPEC.md), the working queue is in [TODO.md](TODO.md), and every run is recorded in [LEDGER.md](LEDGER.md), which is generated from `ledger.jsonl`.
 
 ## Layout
 

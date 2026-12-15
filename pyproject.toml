@@ -13,3 +13,8 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["harness", "kernels"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

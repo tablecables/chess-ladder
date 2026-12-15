@@ -1,9 +1,6 @@
 # Ledger
 
-One row per run, newest last. Write the config and guess before the run, the rest after.
+Generated from `ledger.jsonl` by `uv run python -m harness.ledger render`. Do not edit by hand.
 
-- **Guess:** one line with a range. "No prior" is a valid entry.
-- **Machine:** alias only (`laptop`, `cpu-48`, `a100`).
-
-| Run | Date | Stage | Config | Machine | CPU h | GPU h | Result | Lesson |
-|---|---|---|---|---|---|---|---|---|
+| Run | Planned (UTC) | Stage | Kind | Config | Machine | Commit | CPU h | GPU h | Result | Lesson |
+|---|---|---|---|---|---|---|---|---|---|---|

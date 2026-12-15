@@ -1,0 +1,47 @@
+# To do
+
+The working queue. `SPEC.md` is the plan, `ledger.jsonl` is the record of runs, and this file is what happens next.
+
+An idea moves out of **Ideas** only when it meets the branch rule in the spec: it hangs off a named rung and has a bounded first experiment.
+
+## Now: Stage 0, the harness
+
+- [x] Repo setup, guardrails, first commit (agent)
+- [x] Append-only ledger log with a generated table (agent)
+- [ ] Tools: fastchess, Ordo, an opening book, installed by one pinned script (agent)
+- [ ] Reference engines: shortlist from the CCRL list, pick, build from source (agent, pick reviewed together)
+- [ ] Thinnest slice: random vs greedy-capture, about 100 games, one command gives game files, a rating with error bars and a plot (agent)
+- [ ] Plain terminal viewer that replays a stored game (agent)
+- [ ] One-line guess at the random vs greedy-capture gap (Colin)
+- [ ] Tutor session on Elo and paired-game statistics, state saved in `learning/stage0.md` (Colin)
+- [ ] Tests for the Stage 0 kernel (agent)
+- [ ] Stage 0 kernel: Elo expected score and the rating fit (Colin)
+- [ ] Widen: one-ply player, all reference engines, pool connectivity checks, results page (agent)
+- [ ] Run command for `cpu-48` in a Herdr space, with a progress line (agent)
+- [ ] Confirm write access to the durable storage folder (agent)
+- [ ] Full Stage 0 run on `cpu-48` (agent)
+- [ ] Stage 0 note in the notes vault, reviewed together (both)
+- [ ] Check the whole history, then make the repo public (both)
+
+## Next
+
+- Stage 1: classic engine. Rust search, Stage 1 kernel (negamax with alpha-beta), web viewer.
+- Data inventory in `data/SOURCES.md` before Stage 2.
+- Decide how GPU jobs are scheduled and shut off before Stage 3.
+
+## Ideas
+
+- Glossary and decision records for the project (see the domain-modelling question).
+- Terminal viewer polish: look at libghostty and Vercel's terminal library, two iterations at most.
+- World models, off Stage 6.
+- Guess the eval, with the ladder's nets, Jev and a human as contestants.
+- Sharpness and human-intuitiveness measures from the per-move logs.
+- Jev as a player, as a position judge, and as a prior at the search root.
+- Maia-style human move model.
+- Lichess bot account as a public showcase.
+- Scaling-law fits.
+- Agent research loops in Stage 7, with traces saved.
+
+## Done
+
+- 2026-12-15: spec settled after four interview rounds and an outside review.
