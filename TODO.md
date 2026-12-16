@@ -65,6 +65,7 @@ Decided on 2026-12-16: everything runs on the laptop for now. These wait until s
 - Lichess bot account as a public showcase and outside check.
 - Submit the Stage 7 engine to the CCRL rating list.
 - Scaling-law fits.
+- Flashcards from key moments, pushed to Anki as they happen. A card is made only after Colin has produced the fact himself, drafted from his own words in the lesson log and the ledger, one fact per card. Deck and timing still to be decided.
 - A second kernel for the stopping rule of A/B tests (SPRT), when A/B testing starts in Stage 2.
 - Agent research loops in Stage 7, with traces saved.
 
