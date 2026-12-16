@@ -4,6 +4,7 @@
     uv run python -m lessons hand stage0       # the hand case: answer before you code
     uv run python -m lessons hint stage0 fit_ratings   # the next hint for one function
     uv run python -m lessons learn stage0      # the learn note, after your own attempt
+    uv run python -m lessons watch stage0      # rerun the tests every time you save
     uv run python -m lessons status stage0     # where you stand, and whether the gate is passed
     uv run python -m lessons rewrite stage0    # start the rewrite from a blank file
 
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 from lessons import core
@@ -108,11 +110,7 @@ def learn(stage, content, p, ask, say, at, learning, root) -> int:
 def status(stage, content, p, ask, say, at, learning, root) -> int:
     counts = core.run_tests(content, root)
     if core.all_pass(counts):
-        if p.passed is None:
-            core.record(stage, "passed", learning, at)
-        elif p.rewrite_started and p.rewritten is None:
-            core.record(stage, "rewritten", learning, at)
-        p = core.progress(core.events(stage, learning))
+        p = core.note_pass(stage, learning, at)
     hints = ", ".join(f"{name} level {level}" for name, level in sorted(p.hints.items())) or "none"
     say(f"Lesson {stage}")
     say(f"  Started:      {p.started.strftime('%Y-%m-%d %H:%M UTC') if p.started else 'no'}")
@@ -152,11 +150,32 @@ def rewrite(stage, content, p, ask, say, at, learning, root) -> int:
     return 0
 
 
-COMMANDS = {"start": start, "hand": hand, "hint": hint, "learn": learn, "status": status, "rewrite": rewrite}
+def watch(stage, content, p, ask, say, at, learning, root, clock=core.now, poll=0.5, rounds=None) -> int:
+    """Rerun the kernel's tests whenever the kernel or its tests are saved. Stop with Ctrl-C."""
+    clear = "\033[H\033[J" if sys.stdout.isatty() else ""
+    seen, turn = None, 0
+    try:
+        while rounds is None or turn < rounds:
+            current = core.stamp(content, root)
+            if current != seen:
+                seen = current
+                details = core.run_details(content, root)
+                if core.all_pass(core.count(details)):
+                    core.note_pass(stage, learning, clock())
+                say(clear + core.view(stage, content, details, clock()))
+            turn += 1
+            time.sleep(poll)
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+COMMANDS = {"start": start, "hand": hand, "hint": hint, "learn": learn, "watch": watch, "status": status,
+            "rewrite": rewrite}
 
 
 def main(argv=None, ask=input, say=print, clock=core.now, learning: Path = core.LEARNING,
-         lessons: Path = core.LESSONS, root: Path = core.ROOT) -> int:
+         lessons: Path = core.LESSONS, root: Path = core.ROOT, **watching) -> int:
     parser = argparse.ArgumentParser(prog="lessons", description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("stage", help="the lesson, e.g. stage0")
@@ -170,6 +189,8 @@ def main(argv=None, ask=input, say=print, clock=core.now, learning: Path = core.
         return 2
     p = core.progress(core.events(args.stage, learning))
     extra = {"function": args.function, "early": args.now} if args.command == "hint" else {}
+    if args.command == "watch":
+        extra = {"clock": clock, **watching}
     return COMMANDS[args.command](args.stage, content, p, ask, say, clock(), learning, root, **extra)
 
 

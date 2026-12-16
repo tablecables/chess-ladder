@@ -1,0 +1,33 @@
+# Kernel lessons
+
+A lesson is everything you work through for one kernel. Each stage has a folder here with its lesson page. The kernel itself goes in `kernels/`, and you write it by hand.
+
+## Setting up your screen
+
+Two windows side by side are enough.
+
+**Left: an editor with the kernel file open.** Two options:
+
+- **Cursor.** Open the repo folder. It finds the Python environment in `.venv` by itself. The file `.cursorignore` tells Cursor to keep its AI features away from `kernels/` and `learning/`. Check this once: type in the kernel file, and no grey suggestions should appear. If they do, turn Cursor Tab off for the file from the menu in the bottom-right corner.
+- **micro,** a plain editor that runs in the terminal. `brew install micro`, then `micro kernels/stage0_elo.py`. Ctrl-S saves, Ctrl-Q quits, Ctrl-Z undoes, and the mouse works. It has no AI features at all.
+
+**Right: a terminal, split in two.** In Ghostty, Cmd+D splits to the right and Cmd+Shift+D splits downward. Cmd+[ and Cmd+] move between the panes.
+
+- **Top pane:** `uv run python -m lessons watch stage0`. It reruns the tests every time you save, and shows one line per function and the first failing check. Ctrl-C stops it.
+- **Bottom pane:** `uv run python -i kernels/stage0_elo.py`. This opens Python with your functions loaded, so you can call them by hand. Run it again after you change the file.
+
+## Commands
+
+```
+uv run python -m lessons start stage0     # begin
+uv run python -m lessons hand stage0      # the hand case, answered before any code
+uv run python -m lessons watch stage0     # rerun the tests on every save
+uv run python -m lessons hint stage0 fit_ratings    # the next hint for one function
+uv run python -m lessons learn stage0     # the learn note, after your own attempt
+uv run python -m lessons status stage0    # where you stand
+uv run python -m lessons rewrite stage0   # start the rewrite from a blank file
+```
+
+## Lessons
+
+- [Stage 0: the Elo expected score and a rating fit](stage0/README.md)

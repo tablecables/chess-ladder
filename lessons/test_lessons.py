@@ -30,11 +30,11 @@ class Lesson:
         self.now, self.tests, self.said = T0, FAILING, []
         monkeypatch.setattr(core, "run_tests", lambda content, root=None: self.tests)
 
-    def run(self, *argv, answers=()):
+    def run(self, *argv, answers=(), **watching):
         answers = iter(answers)
         self.said = []
         return main(list(argv), ask=lambda prompt: next(answers), say=self.said.append, clock=lambda: self.now,
-                    learning=self.learning, lessons=self.lessons, root=self.root)
+                    learning=self.learning, lessons=self.lessons, root=self.root, **watching)
 
     def log(self):
         return core.events("demo", self.learning)
@@ -214,7 +214,78 @@ def test_the_rewrite_cannot_start_before_a_pass(lesson):
 def test_run_tests_counts_outcomes(tmp_path):
     (tmp_path / "test_x.py").write_text(
         "import pytest\n\ndef test_a():\n    pass\n\ndef test_b():\n    assert 0\n\ndef test_c():\n    pytest.skip('x')\n")
-    counts = core.run_tests({"tests": "test_x.py"}, tmp_path)
+    counts = core.run_tests({"tests": "test_x.py", "hints": {}}, tmp_path)
     assert counts == {"passed": 1, "failed": 1, "skipped": 1, "errors": 0}
     assert not core.all_pass(counts) and core.all_pass(PASSING)
     assert not core.all_pass({"passed": 0, "failed": 0, "skipped": 3, "errors": 0})
+
+
+# ---- the watch view ---------------------------------------------------------
+
+def detail(name, group, outcome="passed", message=""):
+    return {"name": name, "group": group, "outcome": outcome, "message": message}
+
+
+WATCHED = {"kernel": "kernels/demo.py", "hints": {"first": [], "second_one": []}}
+
+
+def test_tests_are_grouped_by_the_function_they_ask_for():
+    groups = core.test_groups(core.load("stage0"))
+    assert groups["test_equal_ratings_expect_half"] == "expected_score"
+    assert groups["test_expected_totals_equal_actual_totals_for_every_player"] == "fit_ratings"   # asks for both
+    assert groups["test_one_opponent_matches_the_two_player_fit"] == "performance_rating"
+    assert set(groups.values()) == {"expected_score", "fit_ratings", "performance_rating"}
+
+
+def test_the_view_says_when_the_hand_case_is_still_to_do():
+    details = [detail("test_a", "first", "skipped", "do the hand case first: uv run ...")]
+    assert core.view("demo", WATCHED, details, T0).splitlines()[-1] == \
+        "The tests are closed until the hand case is done:  uv run python -m lessons hand demo"
+
+
+def test_the_view_says_when_the_kernel_file_is_missing():
+    details = [detail("test_a", "first", "skipped", "kernels.demo does not exist yet")]
+    assert "Create kernels/demo.py to begin." in core.view("demo", WATCHED, details, T0)
+
+
+def test_the_view_shows_a_line_per_function_and_the_first_failure():
+    details = [detail("test_a", "first"), detail("test_b[1-2]", "first"),
+               detail("test_it_adds_up", "second_one", "failed", "x.py:3: in test_it_adds_up\n    assert f(1) == 2\nE   assert 3 == 2"),
+               detail("test_later", "second_one", "failed", "another failure"),
+               detail("test_c", "second_one")]
+    lines = core.view("demo", WATCHED, details, T0).splitlines()
+    assert lines[2:4] == ["  first        2 of 2   done", "  second_one   1 of 3"]
+    assert lines[5] == "First failing check: it adds up"
+    assert lines[6:] == ["  x.py:3: in test_it_adds_up", "      assert f(1) == 2", "  E   assert 3 == 2"]
+
+
+def test_the_view_marks_a_function_that_is_not_written_yet():
+    details = [detail("test_a", "first"), detail("test_b", "second_one", "skipped", "second_one is not written yet")]
+    lines = core.view("demo", WATCHED, details, T0).splitlines()
+    assert lines[3] == "  second_one   not started"
+    assert lines[-1] == "Nothing fails so far. Write the next function."
+
+
+def test_the_view_says_when_everything_passes():
+    details = [detail("test_a", "first"), detail("test_b", "second_one")]
+    assert core.view("demo", WATCHED, details, T0).splitlines()[-1] == \
+        "All 2 checks pass. Next:  uv run python -m lessons status demo"
+
+
+def test_watch_reruns_only_when_a_file_was_saved_and_records_the_first_pass(lesson, monkeypatch):
+    stamps = iter([(1, 1), (1, 1), (2, 1), (2, 1)])
+    runs = iter([[detail("test_a", "double", "failed", "E   assert 1 == 2")], [detail("test_a", "double")]])
+    monkeypatch.setattr(core, "stamp", lambda content, root=None: next(stamps))
+    monkeypatch.setattr(core, "run_details", lambda content, root=None: next(runs))
+    assert lesson.run("watch", "demo", poll=0, rounds=4) == 0
+    assert len(lesson.said) == 2
+    assert "First failing check: a" in lesson.said[0] and "All 1 checks pass." in lesson.said[1]
+    assert lesson.state().passed == lesson.now
+
+
+def test_stamp_changes_when_the_kernel_is_saved(tmp_path):
+    content = {"kernel": "k.py", "tests": "t.py"}
+    assert core.stamp(content, tmp_path) == (0, 0)
+    (tmp_path / "k.py").write_text("x = 1\n")
+    first = core.stamp(content, tmp_path)
+    assert first[0] > 0 and first[1] == 0

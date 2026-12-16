@@ -1,0 +1,5 @@
+# Keeps Cursor's AI features (Tab, Agent, inline edit) away from what is written by hand,
+# and from lesson content that is meant to be opened one piece at a time.
+kernels/
+learning/
+lessons/*/sealed.json

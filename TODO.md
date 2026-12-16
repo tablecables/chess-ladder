@@ -21,6 +21,8 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] One-line lesson from the first match, recorded in the ledger (Colin)
 - [x] Tests for the Stage 0 kernel, in `kernels/test_stage0_elo.py` (agent)
 - [x] Stage 0 lesson: contract, hand case, hint levels, learn note, and the `lessons` command (agent)
+- [x] Watch mode for kernel tests, and editor settings that keep AI completion out of `kernels/` (agent)
+- [ ] Check in Cursor that no AI suggestions appear in the kernel file (Colin)
 - [ ] Stage 0 hand case: `uv run python -m lessons hand stage0` (Colin)
 - [ ] Stage 0 kernel: `expected_score`, `fit_ratings`, then `performance_rating`, in `kernels/stage0_elo.py` (Colin)
 - [ ] Explain in `learning/stage0.md`, then the tutor session on Elo ratings and the rating fit (Colin)

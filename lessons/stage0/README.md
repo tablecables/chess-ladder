@@ -2,12 +2,14 @@
 
 You write three functions in `kernels/stage0_elo.py`. Nothing in that file comes from an agent. This page says what the functions must do. It never says how.
 
+How to set up your editor and terminal is in [`lessons/README.md`](../README.md).
+
 ## How the lesson runs
 
 1. **Start.** `uv run python -m lessons start stage0`
 2. **Read the contract** below, and nothing else yet.
 3. **Hand case.** `uv run python -m lessons hand stage0` asks eight short questions. Work each one out yourself before you write any code. Using Python as a calculator is fine. The kernel tests stay closed until this is done.
-4. **Attempt.** Write a plan in your own words as comments, then one function at a time. `uv run pytest kernels -q` shows where you stand. Each test is skipped until the function it needs exists.
+4. **Attempt.** Write a plan in your own words as comments, then one function at a time. Keep `uv run python -m lessons watch stage0` running beside your editor: it reruns the tests on every save and shows the first failing check. Each test is skipped until the function it needs exists.
 5. **Learn note.** `uv run python -m lessons learn stage0` opens a short explanation with a worked example. It opens 25 minutes after you start, or once the tests pass. Read it against your own attempt.
 6. **After the tests pass,** do the steps under "After the tests pass" below.
 7. **Rewrite.** At least two days later, `uv run python -m lessons rewrite stage0` empties the kernel file, and you write it again from memory. The kernel counts only after that.

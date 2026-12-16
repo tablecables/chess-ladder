@@ -9,11 +9,14 @@ was opened to `learning/<stage>.jsonl`, an append-only log.
 
 from __future__ import annotations
 
+import ast
 import base64
 import json
-import re
 import subprocess
 import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -162,19 +165,104 @@ def gate(p: Progress) -> str:
     return "not yet"
 
 
-SUMMARY = re.compile(r"(\d+) (passed|failed|skipped|error|errors)")
+def note_pass(stage: str, learning: Path = LEARNING, at: datetime | None = None) -> Progress:
+    """Record that every test passes: the first pass, or the end of a rewrite. Returns the new standing."""
+    p = progress(events(stage, learning))
+    if p.passed is None:
+        record(stage, "passed", learning, at)
+    elif p.rewrite_started and p.rewritten is None:
+        record(stage, "rewritten", learning, at)
+    return progress(events(stage, learning))
+
+
+# ---- running the kernel's tests --------------------------------------------
+
+def test_groups(content: dict, root: Path = ROOT) -> dict[str, str]:
+    """Which kernel function each test belongs to: the last one, in lesson order, that the test asks for."""
+    order = list(content["hints"])
+    tree = ast.parse((root / content["tests"]).read_text())
+    groups = {}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+            asked = [call.args[0].value for call in ast.walk(node)
+                     if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "kernel"
+                     and call.args and isinstance(call.args[0], ast.Constant)]
+            known = [name for name in asked if name in order]
+            groups[node.name] = max(known, key=order.index) if known else "other"
+    return groups
+
+
+def run_details(content: dict, root: Path = ROOT) -> list[dict]:
+    """Run the kernel's tests. One entry per test, in order: name, group, outcome and message."""
+    groups = test_groups(content, root)
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp) / "report.xml"
+        subprocess.run([sys.executable, "-m", "pytest", content["tests"], "-q", "--no-header", "--tb=short",
+                        "-p", "no:cacheprovider", f"--junitxml={report}"],
+                       cwd=root, capture_output=True, text=True)
+        if not report.exists():
+            return []
+        cases = list(ET.parse(report).getroot().iter("testcase"))
+    details = []
+    for case in cases:
+        name = case.get("name", "")
+        outcome, message = "passed", ""
+        for child in case:
+            if child.tag in ("failure", "error"):
+                outcome, message = "failed", (child.text or child.get("message") or "").strip()
+            elif child.tag == "skipped":
+                outcome, message = "skipped", child.get("message", "")
+        details.append({"name": name, "group": groups.get(name.split("[")[0], "other"),
+                        "outcome": outcome, "message": message})
+    return details
+
+
+def count(details: list[dict]) -> dict[str, int]:
+    tally = Counter(d["outcome"] for d in details)
+    return {"passed": tally["passed"], "failed": tally["failed"], "skipped": tally["skipped"], "errors": 0}
 
 
 def run_tests(content: dict, root: Path = ROOT) -> dict[str, int]:
     """Run the kernel's tests and count the outcomes."""
-    done = subprocess.run([sys.executable, "-m", "pytest", content["tests"], "-q", "--no-header", "-p", "no:cacheprovider"],
-                          cwd=root, capture_output=True, text=True)
-    counts = {"passed": 0, "failed": 0, "skipped": 0, "errors": 0}
-    lines = done.stdout.strip().splitlines()
-    for number, word in SUMMARY.findall(lines[-1] if lines else ""):
-        counts["errors" if word.startswith("error") else word] += int(number)
-    return counts
+    return count(run_details(content, root))
 
 
 def all_pass(counts: dict[str, int]) -> bool:
     return counts["passed"] > 0 and counts["failed"] == counts["skipped"] == counts["errors"] == 0
+
+
+def view(stage: str, content: dict, details: list[dict], at: datetime) -> str:
+    """What the watch command shows after a save: one line per function, and the first failing check."""
+    lines = [f"{stage}   checked at {at.astimezone().strftime('%H:%M:%S')}", ""]
+    reasons = " ".join(d["message"] for d in details if d["outcome"] == "skipped")
+    if details and all(d["outcome"] == "skipped" for d in details):
+        if "hand case" in reasons:
+            return "\n".join(lines + [f"The tests are closed until the hand case is done:  "
+                                      f"uv run python -m lessons hand {stage}"])
+        if "does not exist yet" in reasons:
+            return "\n".join(lines + [f"Create {content['kernel']} to begin. Save it and this view updates."])
+    width = max(len(name) for name in content["hints"])
+    for function in content["hints"]:
+        mine = [d for d in details if d["group"] == function]
+        passed = sum(d["outcome"] == "passed" for d in mine)
+        if mine and all(d["outcome"] == "skipped" for d in mine):
+            state = "not started"
+        else:
+            state = f"{passed} of {len(mine)}" + ("   done" if mine and passed == len(mine) else "")
+        lines.append(f"  {function.ljust(width)}   {state}")
+    failed = next((d for d in details if d["outcome"] == "failed"), None)
+    lines.append("")
+    if failed:
+        lines.append("First failing check: " + failed["name"].removeprefix("test_").replace("_", " "))
+        lines += ["  " + line for line in failed["message"].splitlines()[-12:]]
+    elif all_pass(count(details)):
+        lines.append(f"All {len(details)} checks pass. Next:  uv run python -m lessons status {stage}")
+    else:
+        lines.append("Nothing fails so far. Write the next function.")
+    return "\n".join(lines)
+
+
+def stamp(content: dict, root: Path = ROOT) -> tuple:
+    """Changes whenever the kernel or its tests are saved."""
+    paths = [root / content["kernel"], root / content["tests"]]
+    return tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in paths)

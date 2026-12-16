@@ -52,11 +52,11 @@ A run smoke-tests every player, plays the games with fastchess, fits ratings wit
 ```
 uv run python -m lessons start stage0     # then read lessons/stage0/README.md
 uv run python -m lessons hand stage0      # the hand case, answered before any code
-uv run pytest kernels -q                  # the kernel's tests
+uv run python -m lessons watch stage0     # rerun the kernel's tests on every save
 uv run python -m lessons status stage0    # where you stand
 ```
 
-The kernel in `kernels/` is written by hand. Hints and the learn note are kept encoded so they are not read by accident, and the `lessons` command opens them one at a time and logs it.
+How to set up an editor and terminal for this is in `lessons/README.md`. The kernel in `kernels/` is written by hand. Hints and the learn note are kept encoded so they are not read by accident, and the `lessons` command opens them one at a time and logs it.
 
 ## Licence
 
