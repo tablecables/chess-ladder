@@ -34,10 +34,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] One-ply player, and a match between the three weak anchors, defined but not played (agent)
 - [ ] One-line guess for the weak-anchors match (Colin)
 - [ ] Widen: all reference engines in one pool, results page (agent)
-- [ ] Install `uv` and the Rust toolchain on `cpu-48`, then run the setup script there. Approved, but the machine did not answer on 2026-12-15 and is probably stopped. (agent)
-- [ ] Run command for `cpu-48` in a Herdr space, with a progress line (agent)
-- [ ] Confirm write access to the durable storage folder (agent)
-- [ ] Full Stage 0 run on `cpu-48` (agent)
+- [ ] Full Stage 0 run on the laptop: the weak anchors and all twelve reference engines in one pool (agent)
 - [ ] Stage 0 note in the notes vault, reviewed together (both)
 - [ ] Check the whole history, then make the repo public (both)
 
@@ -45,7 +42,16 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 
 - Stage 1: classic engine. Rust search, Stage 1 kernel (negamax with alpha-beta), web viewer.
 - Data inventory in `data/SOURCES.md` before Stage 2.
-- Decide how GPU jobs are scheduled and shut off before Stage 3.
+
+## Later: other machines
+
+Decided on 2026-12-16: everything runs on the laptop for now. These wait until scaling has been shown there.
+
+- [ ] Install `uv` and the Rust toolchain on `cpu-48`, then run the setup script there. (agent)
+- [ ] Run command for `cpu-48` in a Herdr space, with a progress line (agent)
+- [ ] Confirm write access to the durable storage folder (agent)
+- [ ] Repeat the Stage 0 pool run on `cpu-48` (agent)
+- [ ] Decide how GPU jobs are scheduled and shut off, before the first run that needs the A100.
 
 ## Ideas
 

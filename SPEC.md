@@ -60,13 +60,14 @@ Each kernel comes with a lesson in `lessons/<stage>/`, built from the research i
 
 ## Hardware
 
-- **`cpu-48` (48 cores, 377 GB memory):** match play, search engines, data prep.
-- **`a100`:** all net training (NNUE included), and batched inference for self-play.
-- **Fixed rating hardware:** rate nets on CPU, or through one batched GPU inference server. Never let 48 games share the GPU ad hoc.
+- **For now, everything runs on one laptop** (`laptop`: an Apple-silicon Mac with 10 fast cores). This is a deliberate first constraint, decided on 2026-12-16. Matches play 8 games at a time.
+- **Other machines come later, once scaling has been shown on the laptop.** A 48-core machine (`cpu-48`) and an A100 (`a100`) are available. A stage moves to them only when it is clearly limited by compute, and that move gets its own setup step.
+- **Fixed rating hardware:** every rating in one pool comes from the same machine. Rate nets on CPU, or through one batched inference server.
 - Hardware is replaceable. The ledger records the machine alias per run.
-- **Running jobs:** runs on `cpu-48` start in a Herdr space, so they survive a dropped connection and can be watched from the desktop. How GPU jobs are scheduled, and how the GPU machine turns itself off afterwards, is decided before Stage 3.
 
 ## Storage
+
+For now, game files stay on the laptop in `runs/` and the small results go in git. The tiers below apply once other machines are in use.
 
 | Tier | What | Where | Backed up |
 |---|---|---|---|
@@ -143,7 +144,7 @@ Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (mat
 
 ## The path (learn → build → done when)
 
-Every "done when" also requires both learning gates.
+Every "done when" also requires both learning gates. Each stage's first experiment is sized to run on the laptop. Where a stage below names the A100 or CUDA, that is the larger run that waits for other machines.
 
 **Stage 0: Harness (the tracer bullet).**
 - Learn: Elo math, pentanomial stats, SPRT, why books and pairs matter.

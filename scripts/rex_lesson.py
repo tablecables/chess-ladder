@@ -1,12 +1,12 @@
-"""Open Rex tabs laid out for writing a kernel.
+"""Open a Rex tab laid out for writing a kernel.
 
     uv run python scripts/rex_lesson.py stage0
 
 It starts the lesson, which creates the kernel file with its function headers
 if it is not there yet. Then one tab holds three panes: the editor on the
 kernel file on the left, the tests rerun on every save at the top right, and
-the hand case waiting for your first answer at the bottom right. A second tab
-shows the lesson page, read-only.
+the hand case waiting for your first answer at the bottom right. Add --page
+for a second tab that shows the lesson page, read-only.
 
 Needs Rex, a terminal multiplexer (https://www.superlogical.com/). Run this
 from a terminal inside Rex, or pass --session when running it from elsewhere.
@@ -90,6 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("stage", help="the lesson, e.g. stage0")
     parser.add_argument("--session", help="the Rex session to add the tabs to; not needed inside Rex")
+    parser.add_argument("--page", action="store_true", help="also open the lesson page in a second tab")
     parser.add_argument("--dry-run", action="store_true", help="print the rex commands without running them")
     args = parser.parse_args(argv)
 
@@ -105,9 +106,10 @@ def main(argv: list[str] | None = None) -> int:
         subprocess.run([sys.executable, "-m", "lessons", "start", args.stage], cwd=ROOT, check=True,
                        capture_output=True)
 
-    page = rex.new_tab(f"{args.stage} lesson", focus=False)
-    reader = f"{editor} -readonly true" if editor == "micro" else editor
-    rex.type_line(page, f"{reader} lessons/{args.stage}/README.md")
+    if args.page:
+        page = rex.new_tab(f"{args.stage} lesson", focus=False)
+        reader = f"{editor} -readonly true" if editor == "micro" else editor
+        rex.type_line(page, f"{reader} lessons/{args.stage}/README.md")
 
     code = rex.new_tab(f"{args.stage} kernel")
     tests = rex.split(code, "right", 45, "tests")
@@ -117,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     rex.type_line(shell, f"uv run python -m lessons hand {args.stage}")
     rex.call("focus", shell)
     if not args.dry_run:
-        print(f"Opened the tabs '{args.stage} kernel' and '{args.stage} lesson'.")
+        print(f"Opened the tab '{args.stage} kernel'.")
         print("The bottom-right pane has the focus and is waiting for your first hand-case answer.")
     return 0
 
