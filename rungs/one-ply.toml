@@ -1,0 +1,4 @@
+name = "one-ply"
+kind = "weak-anchor"
+cmd = ".venv/bin/python -m anchors.one_ply"
+notes = "Looks one move ahead. Plays checkmate when it sees one, otherwise takes the best material balance, and counts an immediate draw as worth nothing. Does not see the opponent's reply."

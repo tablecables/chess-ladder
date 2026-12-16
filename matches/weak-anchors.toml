@@ -1,0 +1,7 @@
+name = "weak-anchors"
+stage = "0"
+players = ["random", "greedy-capture", "one-ply"]
+openings = 50
+anchor = "random"
+anchor_rating = 0
+notes = "The three weak anchors against each other. One-ply differs from greedy-capture in three ways: it plays checkmate when it sees one, it counts promotions, and it will not stalemate an opponent it is beating."
