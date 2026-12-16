@@ -4,7 +4,15 @@ A lesson is everything you work through for one kernel. Each stage has a folder 
 
 ## Setting up your screen
 
-Two windows side by side are enough.
+**With Rex,** one command builds the whole layout:
+
+```
+uv run python scripts/rex_lesson.py stage0
+```
+
+It opens a tab with the editor on the left, the tests rerunning at the top right and a shell at the bottom right, plus a second tab with the lesson page. Run it from a terminal inside Rex, or add `--session NAME` from elsewhere.
+
+**Without Rex,** two windows side by side are enough.
 
 **Left: an editor with the kernel file open.** Two options:
 
