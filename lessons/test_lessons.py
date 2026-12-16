@@ -14,6 +14,7 @@ DEMO = {
     "hints": {"double": ["Look at the sign.", "The idea is doubling.", "Two steps.", "A worked case: 3 becomes 6."]},
     "learn": "Doubling means adding a number to itself.",
 }
+STARTER = 'def double(x):\n    """Twice x."""\n    # Your plan:\n    pass\n'
 PASSING = {"passed": 3, "failed": 0, "skipped": 0, "errors": 0}
 FAILING = {"passed": 1, "failed": 1, "skipped": 1, "errors": 0}
 
@@ -27,6 +28,7 @@ class Lesson:
         (self.lessons / "demo" / "sealed.json").write_text(json.dumps(core.seal(DEMO)))
         (tmp_path / "kernels").mkdir()
         (tmp_path / "kernels" / "demo.py").write_text("def double(x):\n    return x + x\n")
+        (self.lessons / "demo" / "starter.py").write_text(STARTER)
         self.now, self.tests, self.said = T0, FAILING, []
         monkeypatch.setattr(core, "run_tests", lambda content, root=None: self.tests)
 
@@ -156,8 +158,10 @@ def test_hints_come_one_level_at_a_time_and_then_run_out(lesson):
 
 
 def test_the_learn_note_waits_for_an_attempt(lesson):
-    assert lesson.run("learn", "demo") == 1 and "Start the lesson first" in lesson.text()
     lesson.run("start", "demo")
+    lesson.now += timedelta(hours=3)
+    assert lesson.run("learn", "demo") == 1 and "Do the hand case first" in lesson.text()
+    lesson.run("hand", "demo", answers=["4", "low"])
     lesson.now += timedelta(minutes=5)
     assert lesson.run("learn", "demo") == 1
     assert "in 20 minutes, or once the tests pass" in lesson.text()
@@ -192,7 +196,7 @@ def test_status_records_a_pass_and_the_gate_needs_a_later_rewrite(lesson):
 
     lesson.now += core.REWRITE_WAIT
     assert lesson.run("rewrite", "demo") == 0
-    assert kernel.read_text() == ""
+    assert kernel.read_text() == STARTER                     # back to the bare headers
     assert (lesson.learning / "demo-first-attempt.py").read_text().startswith("def double")
     assert lesson.run("rewrite", "demo") == 1 and "already started" in lesson.text()
 
@@ -275,7 +279,7 @@ def test_the_view_says_when_everything_passes():
 def test_watch_reruns_only_when_a_file_was_saved_and_records_the_first_pass(lesson, monkeypatch):
     stamps = iter([(1, 1), (1, 1), (2, 1), (2, 1)])
     runs = iter([[detail("test_a", "double", "failed", "E   assert 1 == 2")], [detail("test_a", "double")]])
-    monkeypatch.setattr(core, "stamp", lambda content, root=None: next(stamps))
+    monkeypatch.setattr(core, "stamp", lambda content, root=None, *others: next(stamps))
     monkeypatch.setattr(core, "run_details", lambda content, root=None: next(runs))
     assert lesson.run("watch", "demo", poll=0, rounds=4) == 0
     assert len(lesson.said) == 2
@@ -289,3 +293,70 @@ def test_stamp_changes_when_the_kernel_is_saved(tmp_path):
     (tmp_path / "k.py").write_text("x = 1\n")
     first = core.stamp(content, tmp_path)
     assert first[0] > 0 and first[1] == 0
+
+
+# ---- being ready to go ------------------------------------------------------
+
+def test_start_creates_the_kernel_from_the_starter_but_never_overwrites_it(lesson):
+    kernel = lesson.root / "kernels" / "demo.py"
+    lesson.run("start", "demo")
+    assert kernel.read_text().startswith("def double(x):\n    return")        # an existing kernel is left alone
+    assert "Created" not in lesson.text()
+    kernel.unlink()
+    lesson.run("start", "demo")
+    assert kernel.read_text() == STARTER
+    assert "Created kernels/demo.py with the function headers." in lesson.text()
+
+
+def test_the_hint_clock_starts_when_the_hand_case_is_finished_not_when_the_lesson_starts(lesson):
+    lesson.run("start", "demo")
+    lesson.now += timedelta(hours=2)                         # the prompt sat unanswered
+    lesson.run("hand", "demo", answers=["4", "low"])
+    assert lesson.state().attempt_began == lesson.now
+    lesson.now += timedelta(minutes=10)
+    assert lesson.run("hint", "demo", "double") == 1
+    assert "The next hint opens in 15 minutes." in lesson.text()
+
+
+def test_finishing_the_hand_case_is_recorded_once(lesson):
+    lesson.run("hand", "demo", answers=["4", "low"])
+    lesson.now += timedelta(minutes=3)
+    lesson.run("hand", "demo")
+    assert [e["event"] for e in lesson.log()].count("hand_done") == 1
+    assert lesson.state().attempt_began == T0
+
+
+def test_a_function_is_a_stub_until_its_body_is_written():
+    def untouched(x):
+        """Says what to do."""
+        # a plan
+        pass
+
+    def written(x):
+        """Says what to do."""
+        return x
+
+    def only_a_docstring(x):
+        """Nothing else."""
+
+    assert core.is_stub(untouched) and core.is_stub(only_a_docstring)
+    assert not core.is_stub(written) and not core.is_stub(len)
+
+
+def test_the_stage0_starter_has_every_function_as_a_stub():
+    import importlib.util
+    path = core.LESSONS / "stage0" / "starter.py"
+    spec = importlib.util.spec_from_file_location("stage0_starter", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for name in core.load("stage0")["hints"]:
+        assert core.is_stub(getattr(module, name)), name
+    assert not any(word in path.read_text() for word in ("**", "return ", "while ", "import "))   # says what, never how
+
+
+def test_the_stamp_also_follows_other_files(tmp_path):
+    content = {"kernel": "k.py", "tests": "t.py"}
+    log = tmp_path / "log.jsonl"
+    before = core.stamp(content, tmp_path, log)
+    log.write_text("{}\n")
+    assert core.stamp(content, tmp_path, log) != before

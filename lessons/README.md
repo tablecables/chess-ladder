@@ -10,7 +10,7 @@ A lesson is everything you work through for one kernel. Each stage has a folder 
 uv run python scripts/rex_lesson.py stage0
 ```
 
-It opens a tab with the editor on the left, the tests rerunning at the top right and a shell at the bottom right, plus a second tab with the lesson page. Run it from a terminal inside Rex, or add `--session NAME` from elsewhere.
+It starts the lesson, then opens a tab with the editor on the kernel file on the left, the tests rerunning at the top right and the hand case waiting for your first answer at the bottom right. A second tab shows the lesson page. Run it from a terminal inside Rex, or add `--session NAME` from elsewhere.
 
 **Without Rex,** two windows side by side are enough.
 
@@ -22,18 +22,18 @@ It opens a tab with the editor on the left, the tests rerunning at the top right
 **Right: a terminal, split in two.** In Ghostty, Cmd+D splits to the right and Cmd+Shift+D splits downward. Cmd+[ and Cmd+] move between the panes.
 
 - **Top pane:** `uv run python -m lessons watch stage0`. It reruns the tests every time you save, and shows one line per function and the first failing check. Ctrl-C stops it.
-- **Bottom pane:** `uv run python -i kernels/stage0_elo.py`. This opens Python with your functions loaded, so you can call them by hand. Run it again after you change the file.
+- **Bottom pane:** the lesson commands, starting with the hand case. Later, `uv run python -i kernels/stage0_elo.py` opens Python with your functions loaded, so you can call them by hand. Run it again after you change the file.
 
 ## Commands
 
 ```
-uv run python -m lessons start stage0     # begin
+uv run python -m lessons start stage0     # begin: creates the kernel file with its function headers
 uv run python -m lessons hand stage0      # the hand case, answered before any code
 uv run python -m lessons watch stage0     # rerun the tests on every save
 uv run python -m lessons hint stage0 fit_ratings    # the next hint for one function
 uv run python -m lessons learn stage0     # the learn note, after your own attempt
 uv run python -m lessons status stage0    # where you stand
-uv run python -m lessons rewrite stage0   # start the rewrite from a blank file
+uv run python -m lessons rewrite stage0   # start the rewrite from the bare headers
 ```
 
 ## Lessons

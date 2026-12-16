@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import ast
 import base64
+import inspect
 import json
 import subprocess
 import sys
 import tempfile
+import textwrap
 import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass, field
@@ -25,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LESSONS = ROOT / "lessons"
 LEARNING = ROOT / "learning"
 
-HINT_WAIT = timedelta(minutes=25)     # between starting, or the last hint, and the next hint
+HINT_WAIT = timedelta(minutes=25)     # between finishing the hand case, or the last hint, and the next hint
 REWRITE_WAIT = timedelta(days=2)      # between first passing the tests and rewriting from a blank file
 PREFIX = "sealed:"
 TIME = "%Y-%m-%dT%H:%M:%SZ"
@@ -88,6 +90,7 @@ class Progress:
     started: datetime | None = None
     hand_solved: set[int] = field(default_factory=set)
     hand_wrong: int = 0
+    attempt_began: datetime | None = None                    # when the hand case was finished and coding could start
     hints: dict[str, int] = field(default_factory=dict)      # function -> highest level opened
     last_hint: datetime | None = None
     learn_opened: datetime | None = None
@@ -112,6 +115,8 @@ def progress(log: list[dict]) -> Progress:
             p.hand_solved.add(entry["question"])
         elif kind == "hand":
             p.hand_wrong += 1
+        elif kind == "hand_done" and p.attempt_began is None:
+            p.attempt_began = at
         elif kind == "hint":
             p.hints[entry["function"]] = max(p.hints.get(entry["function"], 0), entry["level"])
             p.last_hint = at
@@ -144,10 +149,25 @@ def hand_done(content: dict, p: Progress) -> bool:
 
 
 def hint_opens_at(p: Progress) -> datetime | None:
-    """When the next hint may be opened: a wait after starting, and again after each hint."""
-    if p.started is None:
+    """When the next hint may be opened: a wait after the hand case is finished, and again after each hint."""
+    if p.attempt_began is None:
         return None
-    return max(p.started, p.last_hint or p.started) + HINT_WAIT
+    return max(p.attempt_began, p.last_hint or p.attempt_began) + HINT_WAIT
+
+
+def learn_opens_at(p: Progress) -> datetime | None:
+    """When the learn note may be opened without passing tests: a wait after the hand case is finished."""
+    return None if p.attempt_began is None else p.attempt_began + HINT_WAIT
+
+
+def is_stub(function) -> bool:
+    """True while a function's body is still only a docstring, comments and `pass`."""
+    try:
+        body = ast.parse(textwrap.dedent(inspect.getsource(function))).body[0].body
+    except (OSError, TypeError, SyntaxError, IndexError, AttributeError):
+        return False
+    return all(isinstance(node, ast.Pass) or (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))
+               for node in body)
 
 
 def rewrite_opens_at(p: Progress) -> datetime | None:
@@ -262,7 +282,7 @@ def view(stage: str, content: dict, details: list[dict], at: datetime) -> str:
     return "\n".join(lines)
 
 
-def stamp(content: dict, root: Path = ROOT) -> tuple:
-    """Changes whenever the kernel or its tests are saved."""
-    paths = [root / content["kernel"], root / content["tests"]]
+def stamp(content: dict, root: Path = ROOT, *others: Path) -> tuple:
+    """Changes whenever the kernel, its tests or any of the other files are saved."""
+    paths = [root / content["kernel"], root / content["tests"], *others]
     return tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in paths)

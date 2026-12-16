@@ -36,6 +36,10 @@ _Avoid_: Exercise, tutorial, course
 The part of a lesson that says what the kernel's functions must do, and never how.
 _Avoid_: Spec (which means SPEC.md), instructions
 
+**Starter**:
+The file a kernel begins as: the function headers and what each must do, with every body still `pass`. It never says how.
+_Avoid_: Skeleton, template, scaffold
+
 **Hand case**:
 A few small cases the learner works out and answers before writing any code.
 _Avoid_: Prediction, warm-up, quiz
@@ -49,7 +53,7 @@ The short explanation of a kernel's idea, opened only after the learner's own at
 _Avoid_: Solution, tutorial, theory
 
 **Rewrite**:
-Writing a kernel again from a blank file, two or more days after it first passed.
+Writing a kernel's function bodies again from its bare headers, two or more days after it first passed.
 _Avoid_: Review, redo
 
 **Reference mode**:

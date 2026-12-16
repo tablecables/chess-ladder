@@ -28,7 +28,7 @@ def kernel(name):
     if importlib.util.find_spec(MODULE) is None:
         pytest.skip(f"{MODULE} does not exist yet")
     module = importlib.import_module(MODULE)
-    if not hasattr(module, name):
+    if not hasattr(module, name) or lesson.is_stub(getattr(module, name)):
         pytest.skip(f"{name} is not written yet")
     return getattr(module, name)
 

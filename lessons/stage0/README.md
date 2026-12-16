@@ -6,20 +6,20 @@ How to set up your editor and terminal is in [`lessons/README.md`](../README.md)
 
 ## How the lesson runs
 
-1. **Start.** `uv run python -m lessons start stage0`
+1. **Start.** `uv run python -m lessons start stage0` creates `kernels/stage0_elo.py` with the three function headers. Each body is `pass`, and each docstring repeats the contract.
 2. **Read the contract** below, and nothing else yet.
 3. **Hand case.** `uv run python -m lessons hand stage0` asks eight short questions. Work each one out yourself before you write any code. Using Python as a calculator is fine. The kernel tests stay closed until this is done.
 4. **Attempt.** Write a plan in your own words as comments, then one function at a time. Keep `uv run python -m lessons watch stage0` running beside your editor: it reruns the tests on every save and shows the first failing check. Each test is skipped until the function it needs exists.
-5. **Learn note.** `uv run python -m lessons learn stage0` opens a short explanation with a worked example. It opens 25 minutes after you start, or once the tests pass. Read it against your own attempt.
+5. **Learn note.** `uv run python -m lessons learn stage0` opens a short explanation with a worked example. It opens 25 minutes after you finish the hand case, or once the tests pass. Read it against your own attempt.
 6. **After the tests pass,** do the steps under "After the tests pass" below.
-7. **Rewrite.** At least two days later, `uv run python -m lessons rewrite stage0` empties the kernel file, and you write it again from memory. The kernel counts only after that.
+7. **Rewrite.** At least two days later, `uv run python -m lessons rewrite stage0` puts the kernel file back to its bare headers, and you write the bodies again from memory. The kernel counts only after that.
 
 `uv run python -m lessons status stage0` shows where you are at any time.
 
 ## Rules
 
 - Type the kernel yourself, using only Python's standard library.
-- **Hints cost something.** `uv run python -m lessons hint stage0 <function>` opens one level at a time, four levels per function. Before each you write one line on what you think is wrong, and after it one line on what changed. The next hint opens 25 minutes after you start or after your last hint. Levels 1 to 3 contain no code.
+- **Hints cost something.** `uv run python -m lessons hint stage0 <function>` opens one level at a time, four levels per function. Before each you write one line on what you think is wrong, and after it one line on what changed. The next hint opens 25 minutes after you finish the hand case or after your last hint. Levels 1 to 3 contain no code.
 - **No agent writes or fixes kernel code,** in chat or in the file. Ask an agent or the tutor about the idea, and it will answer at a hint level.
 - Everything you open is logged in `learning/stage0.jsonl`.
 

@@ -2,9 +2,11 @@
 
     uv run python scripts/rex_lesson.py stage0
 
-One tab holds three panes: the editor on the kernel file on the left, the tests
-rerun on every save at the top right, and a shell for the lesson commands at
-the bottom right. A second tab shows the lesson page, read-only.
+It starts the lesson, which creates the kernel file with its function headers
+if it is not there yet. Then one tab holds three panes: the editor on the
+kernel file on the left, the tests rerun on every save at the top right, and
+the hand case waiting for your first answer at the bottom right. A second tab
+shows the lesson page, read-only.
 
 Needs Rex, a terminal multiplexer (https://www.superlogical.com/). Run this
 from a terminal inside Rex, or pass --session when running it from elsewhere.
@@ -99,6 +101,10 @@ def main(argv: list[str] | None = None) -> int:
         session = only_session(command)
     rex = Rex(command, session, args.dry_run)
 
+    if not args.dry_run:      # creates the kernel file from the lesson's starter, if it is missing
+        subprocess.run([sys.executable, "-m", "lessons", "start", args.stage], cwd=ROOT, check=True,
+                       capture_output=True)
+
     page = rex.new_tab(f"{args.stage} lesson", focus=False)
     reader = f"{editor} -readonly true" if editor == "micro" else editor
     rex.type_line(page, f"{reader} lessons/{args.stage}/README.md")
@@ -108,10 +114,11 @@ def main(argv: list[str] | None = None) -> int:
     shell = rex.split(tests, "below", 50, "shell")
     rex.type_line(tests, f"uv run python -m lessons watch {args.stage}")
     rex.type_line(code, f"{editor} {content['kernel']}")
+    rex.type_line(shell, f"uv run python -m lessons hand {args.stage}")
     rex.call("focus", shell)
     if not args.dry_run:
-        print(f"Opened the tabs '{args.stage} kernel' and '{args.stage} lesson'. The shell pane has the focus.")
-        print(f"Begin there with:  uv run python -m lessons start {args.stage}")
+        print(f"Opened the tabs '{args.stage} kernel' and '{args.stage} lesson'.")
+        print("The bottom-right pane has the focus and is waiting for your first hand-case answer.")
     return 0
 
 
