@@ -13,6 +13,7 @@ these commands and records the answers. A learner can also run them directly.
     uv run python -m lessons learn stage0      # the learn note, after your own attempt
     uv run python -m lessons status stage0     # where you stand, and whether the gate is passed
     uv run python -m lessons rewrite stage0    # start the rewrite from the bare headers
+    uv run python -m lessons waive stage0 --note "..."   # record that this kernel will not be rewritten
 
 Everything you open is written to `learning/<stage>.jsonl`.
 """
@@ -235,7 +236,7 @@ def status(c: Context) -> int:
     c.say(f"  Help given:   {hints}")
     c.say(f"  Learn note:   {'opened' if p.learn_opened else 'closed'}")
     c.say(f"  Kernel gate:  {core.gate(p)}")
-    if p.passed and not p.rewrite_started:
+    if p.passed and not p.rewrite_started and not p.rewrite_waived:
         opens = core.rewrite_opens_at(p)
         when = "now" if at >= opens else opens.strftime("%Y-%m-%d %H:%M UTC")
         c.say(f"  Rewrite opens: {when}  (uv run python -m lessons rewrite {c.stage})")
@@ -249,6 +250,9 @@ def rewrite(c: Context) -> int:
         return 1
     if p.rewrite_started:
         c.say("The rewrite has already started. Write the kernel again, then run the status command.")
+        return 1
+    if p.rewrite_waived:
+        c.say("The rewrite was waived for this kernel.")
         return 1
     opens = core.rewrite_opens_at(p)
     if at < opens:
@@ -266,8 +270,22 @@ def rewrite(c: Context) -> int:
     return 0
 
 
+def waive(c: Context) -> int:
+    """Record the learner's decision that this kernel will not be rewritten. The log keeps the reason."""
+    note = c.options.get("note") or ""
+    if not note:
+        c.say("Say why with --note. The decision is the learner's, and the log should carry the reason.")
+        return 2
+    if c.progress.rewrite_started:
+        c.say("The rewrite has already started, so there is nothing to waive.")
+        return 1
+    c.record("rewrite_waived", note=note)
+    c.say("Recorded: this kernel will not be rewritten.")
+    return 0
+
+
 COMMANDS = {"start": start, "next": next_question, "answer": answer, "help": help_given, "hand": hand, "hint": hint,
-            "learn": learn, "watch": watch, "status": status, "rewrite": rewrite}
+            "learn": learn, "watch": watch, "status": status, "rewrite": rewrite, "waive": waive}
 
 
 def main(argv=None, ask=input, say=print, clock=core.now, learning: Path = core.LEARNING,
@@ -278,7 +296,7 @@ def main(argv=None, ask=input, say=print, clock=core.now, learning: Path = core.
     parser.add_argument("function", nargs="?", help="for hint and help: the function; for answer: the answer")
     parser.add_argument("--now", action="store_true", help="for hint: open it before the wait is over")
     parser.add_argument("--level", type=int, help="for help: the hint level the help amounted to, 1 to 4")
-    parser.add_argument("--note", help="for help: a line on what was discussed")
+    parser.add_argument("--note", help="for help: a line on what was discussed; for waive: the reason")
     args = parser.parse_args(argv)
     try:
         content = core.load(args.stage, lessons)

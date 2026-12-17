@@ -16,22 +16,24 @@
 - Give each method a bounded first experiment.
 - One living ledger: config, guess, machine alias, commit, CPU/GPU hours, result, lesson. The source of truth is `ledger.jsonl`, an append-only event log written by the harness. `LEDGER.md` is generated from it and never edited by hand.
 - One working queue (`TODO.md`): current steps, what is next, and an inbox for ideas.
-- **A stage counts when its learning gate passes:** the stage's kernel is hand-written, its tests pass, and its function bodies have been written again from the bare headers at least two days later. The agent resets the file when that time comes.
+- **A stage with a kernel counts when its learning gate passes:** the stage's kernel is hand-written, its tests pass, and its function bodies have been written again from the bare headers at least two days later. The agent resets the file when that time comes.
+- **Only the ML stages have a kernel** (Stages 2 to 6), decided on 2026-12-17. The learner's own time goes to the machine-learning ideas. The Stage 0 kernel stands as written, without the rewrite, and Stage 1 has none.
 - **Tutoring happens in the chat, while the kernel is being written.** There is no separate tutor session and no written explanation to hand in.
 - **Guesses are a habit, not a gate.** Before a run, write a one-line guess with a range in the ledger. "No prior" is a valid entry. Don't spend time on it.
 - **Every long run is watchable:** it prints a compact progress line (step or games done, current metric, rate, time left) and writes the same to its run folder.
 
 ## Who writes what
 
-- **Hand-written, in Python, with the tutor:** one or two kernels per stage, 20 to 60 lines each, with tests supplied up front.
+- **Hand-written, in Python, with the tutor:** one kernel for each ML stage, 20 to 60 lines, with tests supplied up front.
 - **Agent-written:** the Rust search, the harness, data pipelines, training code and plumbing.
 - **Kernels are test oracles.** The agent-written code must agree with the kernel on a fixed input set, so the hand-written code carries weight in the repo.
-- **Agreement needs a shared contract.** Each kernel and its Rust counterpart fix the same conventions in writing before either is trusted. For search: a full-window reference mode with no pruning extras, the same leaf rule (quiescence on or off), and the same terminal, mate-distance and draw scores. The optimized search is then tested against the Rust reference mode, not against the kernel.
+- **Agreement needs a shared contract.** Each kernel and its counterpart fix the same conventions in writing before either is trusted.
+- **The search has a reference too, written by the agent.** Stage 1 has no kernel, so its oracle is a plain, slow search in the tests. Both fix a full-window reference mode with no pruning extras, the same leaf rule (quiescence on or off), and the same terminal, mate-distance and draw scores. The optimized search is then tested against the Rust reference mode.
 
 | Stage | Kernel | What it checks |
 |---|---|---|
-| 0 | Elo expected score, a maximum-likelihood rating fit, and a performance rating | The harness fit on a small pool |
-| 1 | Negamax with alpha-beta | Rust reference-mode score at shallow depth |
+| 0 | Elo expected score, a maximum-likelihood rating fit, and a performance rating. Written, and not rewritten. | The harness fit on a small pool |
+| 1 | None | |
 | 2 | Texel loss and one gradient step | The tuner's loss and gradient |
 | 3 | NNUE accumulator incremental update, in integers | Rust accumulator after make/unmake, bit for bit |
 | 4 | One attention block and the policy loss | The training model's forward pass |
@@ -56,6 +58,7 @@ A lesson is run from the chat. The learner keeps two things open, the editor and
 - **Help comes in chat and follows four levels:** which behaviour fails, the name of the idea, the steps in words, then a worked case on other numbers. It is Socratic by default. When the block is a forgotten fact or a piece of syntax, the agent says it plainly, and shows syntax on an unrelated example. The agent records the help it gives with `lessons help`.
 - **Agents never write kernel code,** in chat or in a file.
 - **Showing beats asking.** When a question stalls, the agent runs the learner's own line or equation on a few numbers and lets them react to the output.
+- **A lesson is sized for one or two sittings.** The starter gives the plumbing and the learner writes only the idea. When an attempt stalls, the agent moves up a hint level and does not add more questions.
 - **Attempt first is the default.** For a stage where nearly everything is new at once, the learn note may come first. That is decided per stage.
 - **Hand-roll what the project exists to teach, and borrow the plumbing.** Once a kernel passes, the agent-written counterpart replaces any outside tool that did the same job, and the outside tool stays only as a cross-check in tests. For Stage 0, our own rating fit replaces Ordo. Running games stays with fastchess, and chess rules in Python stay with python-chess.
 
@@ -147,7 +150,7 @@ Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (mat
 
 ## The path (learn → build → done when)
 
-Every "done when" also requires the learning gate. Each stage's first experiment is sized to run on the laptop. Where a stage below names the A100 or CUDA, that is the larger run that waits for other machines.
+For a stage with a kernel, "done when" also requires the learning gate. Each stage's first experiment is sized to run on the laptop. Where a stage below names the A100 or CUDA, that is the larger run that waits for other machines.
 
 **Stage 0: Harness (the tracer bullet).**
 - Learn: Elo math, pentanomial stats, SPRT, why books and pairs matter.
@@ -157,7 +160,7 @@ Every "done when" also requires the learning gate. Each stage's first experiment
 **Stage 1: Classic engine.**
 - Learn: minimax, alpha-beta, iterative deepening, quiescence, transposition table. Read Sunfish.
 - Build: the Rust search with a material + piece-square-table evaluator and a UCI front end.
-- Done when: rated, and the search agrees with the Stage 1 kernel.
+- Done when: rated, and the search's reference mode agrees with a plain, slow search in the tests.
 
 **Stage 2: Texel tuning.**
 - Learn: the eval as a logistic model of the game result.

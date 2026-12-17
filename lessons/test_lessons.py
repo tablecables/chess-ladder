@@ -410,3 +410,23 @@ def test_help_given_in_chat_is_recorded_and_shows_in_the_status(lesson):
     assert "Help given:   double up to level 3" in lesson.text()
     assert lesson.run("help", "demo", "double", "--level", "9") == 2
     assert lesson.run("help", "demo", "nothing", "--level", "1") == 2
+
+
+def test_a_rewrite_can_be_waived_with_a_reason_and_the_gate_then_counts_as_passed(lesson):
+    lesson.run("hand", "demo", answers=["4", "low"])
+    lesson.tests = PASSING
+    lesson.run("status", "demo")
+    assert lesson.run("waive", "demo") == 2 and "Say why" in lesson.text()
+    assert lesson.state().rewrite_waived is None
+
+    assert lesson.run("waive", "demo", "--note", "not an ML kernel") == 0
+    assert lesson.state().rewrite_waived == lesson.now
+    lesson.run("status", "demo")
+    assert "Kernel gate:  passed, with the rewrite waived" in lesson.text()
+    assert "Rewrite opens" not in lesson.text().split("Recorded: this kernel will not be rewritten.")[-1]
+
+    lesson.now += core.REWRITE_WAIT
+    kernel = lesson.root / "kernels" / "demo.py"
+    before = kernel.read_text()
+    assert lesson.run("rewrite", "demo") == 1 and "was waived" in lesson.text()
+    assert kernel.read_text() == before

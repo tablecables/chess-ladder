@@ -11,7 +11,7 @@ The plan is in [SPEC.md](SPEC.md), the working queue is in [TODO.md](TODO.md), a
 | `harness/` | Match runner, rating fit, puzzle benchmark, plots, results page |
 | `search/` | Rust alpha-beta search with swappable evaluators |
 | `nets/` | Models, training, the searchless and tree-search players |
-| `kernels/` | Small hand-written reference implementations and their tests |
+| `kernels/` | Small hand-written reference implementations of the ML ideas, and their tests |
 | `lessons/` | One lesson per kernel: the contract, hand case, hints and learn note |
 | `anchors/` | The weak anchor players: random, greedy-capture and one-ply |
 | `rungs/` | One named config per rated player |

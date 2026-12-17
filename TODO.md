@@ -29,7 +29,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Replace Ordo in the harness with our own rating fit in Python, tested against the kernel and against Ordo (agent)
 - [x] Show the Stage 0 learn note in chat (both). The comparison of the kernel with the harness fit goes in the stage note as a few lines, not a session.
 - [x] Stage 0 flashcards: four cards added to the Anki deck `Learning`, tagged `ladder::stage0` (both)
-- [ ] Rewrite the Stage 0 kernel from its bare headers, on or after 2026-12-19 20:25 UTC. The agent resets the file. (Colin)
+- [x] Stage 0 rewrite: waived on 2026-12-17. Colin hand-writes only the ML kernels from here (decision 10). (Colin)
 - [x] Add four reference engines to close the gaps: Rustic Alpha 1, BBC 1.1, Stash 19.0, Weiss 1.3 (agent)
 - [x] One-ply player, and a match between the three weak anchors, defined but not played (agent)
 - [x] One-line guess for the weak-anchors match, and the match played (both)
@@ -43,7 +43,9 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 
 ## Next
 
-- Stage 1: classic engine. Rust search, Stage 1 kernel (negamax with alpha-beta), web viewer.
+- Stage 2 lesson, the first ML kernel: the Texel loss and one gradient step. Tests, starter, toolbox, hand case, hints and learn note. It needs no engine, so it can be ready before Stage 1 is built. (agent, then Colin)
+- Stage 1: classic engine. Rust search checked against a plain, slow search in the tests, web viewer. No kernel. (agent)
+- The progress line's time left is wrong in a pool that mixes fast and slow pairings, because it uses the average rate so far. Base it on the pairings still to play. (agent)
 - One fit across several runs, before the first ladder player is rated. A new player should play its own match against the reference engines near it and then be fitted together with the games the pool already has, not make the whole pool play again.
 - Data inventory in `data/SOURCES.md` before Stage 2.
 

@@ -4,11 +4,13 @@
 - Use `uv` for all Python work.
 - Use the terms in GLOSSARY.md exactly. Read `docs/adr/` before changing anything it covers.
 - Don't write or edit anything in `kernels/` except tests: the kernels are hand-written. Review them only when asked. A kernel's starter lives in `lessons/<stage>/starter.py`, and `lessons start` copies it into place. A starter holds the function headers and what each must do, with every body `pass`. It never says how.
+- Only the ML stages have a kernel (Stages 2 to 6). Stage 1 has none: write its search, and check it against a plain, slow search in the tests. Keep ratings, harness and other non-ML work off Colin's plate.
+- A lesson is sized for one or two sittings. The starter gives the plumbing and Colin writes only the idea. When an attempt stalls, move up a hint level. Don't add more questions.
 - A lesson is run from the chat. Colin does not run commands: run them yourself and report the result. He keeps the editor and the tests pane open, and nothing else. `scripts/rex_lesson.py <stage>` sets those up in Rex.
 - Ask the hand-case questions in chat, one at a time (`lessons next`), and record each answer (`lessons answer`). Never give a hand-case answer away.
 - Help with a kernel follows four levels: which behaviour fails, then the name of the idea, then the steps in words, then a worked case on other numbers. Be Socratic by default, one question at a time. When the block is a forgotten fact or a piece of Python syntax, say it plainly, and show syntax on an unrelated example. When a question stalls, run his own line or equation on a few numbers and let him react. Record the help you give with `lessons help <stage> <function> --level N --note "..."`.
 - Never write, complete or correct kernel code, in chat or in a file.
-- When `lessons status` shows a rewrite is open, offer to start it, and run `lessons rewrite <stage>` once Colin says go.
+- When `lessons status` shows a rewrite is open, offer to start it, and run `lessons rewrite <stage>` once Colin says go. If he decides a kernel will not be rewritten, record it with `lessons waive <stage> --note "..."`.
 - Draft at most four flashcards per stage, and add them to Anki only after he approves them. They go in the deck `Learning`, which is shared by all his learning projects, tagged `ladder` and `ladder::stage<N>`.
 - Don't commit changes to a kernel file or to `learning/` unless asked: they are the learner's work in progress. Stage your own files by name.
 - A lesson's sealed content (`lessons/<stage>/sealed.json`) is relayed in chat only as the lesson reaches it: a hand-case question when it is next, a hint level when it is needed, the learn note once the tests pass or when asked for.

@@ -22,7 +22,7 @@ _Avoid_: Side quest, tangent
 The final stage, where the remaining budget goes into the single best method.
 
 **Learning gate**:
-A condition on the learner, not the code, that a stage must meet to count: its hand-written kernel passes its tests, and passes again after a rewrite.
+A condition on the learner, not the code, that a stage with a kernel must meet to count: its hand-written kernel passes its tests, and passes again after a rewrite. Only the ML stages have a kernel.
 
 **Kernel**:
 A short, hand-written reference implementation of a stage's core idea, which the agent-written code must agree with.
@@ -61,7 +61,7 @@ Writing a kernel's function bodies again from its bare headers, two or more days
 _Avoid_: Review, redo
 
 **Reference mode**:
-A deliberately plain way of running the search, with no pruning extras, whose results are comparable with a kernel.
+A deliberately plain way of running the search, with no pruning extras, whose results are comparable with a plain, slow search in the tests.
 
 ### Players
 

@@ -99,6 +99,7 @@ class Progress:
     passed: datetime | None = None
     rewrite_started: datetime | None = None
     rewritten: datetime | None = None
+    rewrite_waived: datetime | None = None                   # the learner decided this kernel is not rewritten
 
     @property
     def highest_hint(self) -> int:
@@ -132,6 +133,8 @@ def progress(log: list[dict]) -> Progress:
             p.rewrite_started = at
         elif kind == "rewritten" and p.rewritten is None:
             p.rewritten = at
+        elif kind == "rewrite_waived" and p.rewrite_waived is None:
+            p.rewrite_waived = at
     return p
 
 
@@ -182,6 +185,8 @@ def gate(p: Progress) -> str:
     """Where the kernel gate stands, in words."""
     if p.rewritten:
         return "passed"
+    if p.passed and p.rewrite_waived:
+        return "passed, with the rewrite waived"
     if p.rewrite_started:
         return "rewrite in progress"
     if p.passed:
