@@ -125,6 +125,19 @@ def test_an_unknown_option_is_reported(tmp_path):
     assert report.problems == ["has no option named Threads"]
 
 
+def test_an_option_that_is_announced_only_some_of_the_time_is_found_by_starting_again(tmp_path):
+    # Like BBC: the option list can be missed on a start. Here the first start announces nothing.
+    script = tmp_path / "shy.py"
+    script.write_text(STUB.replace("BEHAVIOUR", BEHAVIOURS["good"]).replace(
+        'print("id name stub\\noption name Hash type spin default 1 min 1 max 64\\nuciok", flush=True)',
+        'import pathlib; seen = pathlib.Path(__file__).with_suffix(".started"); '
+        'print("id name stub\\n" + ("option name Hash type spin default 1 min 1 max 64\\n" if seen.exists() else "")'
+        ' + "uciok", flush=True); seen.touch()'))
+    assert ".started" in script.read_text()
+    report = run(Player("shy", "ladder", (sys.executable, str(script)), {"Hash": 16}), tmp_path, probe_nodes=False)
+    assert report.problems == []
+
+
 def test_a_missing_program_is_reported(tmp_path):
     report = run(Player("ghost", "ladder", (str(tmp_path / "nothing-here"),)), tmp_path)
     assert len(report.problems) == 1 and report.problems[0].startswith("did not start")

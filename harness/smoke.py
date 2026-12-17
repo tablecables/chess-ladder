@@ -75,6 +75,22 @@ async def _start(player: Player, root: Path, timeout: float):
     return transport, engine
 
 
+async def _start_announcing(player: Player, root: Path, timeout: float, tries: int = 3):
+    """Start the player, and start it again if it did not announce an option its rung sets.
+
+    Some engines list their options only in a banner they print as they start,
+    and not in their reply to `uci`. BBC is one. The chess library reads that
+    banner when it arrives after the first command was sent and drops it when
+    it arrives before, which happens when the machine is busy. So a missing
+    option is only believed after `tries` starts in a row.
+    """
+    for attempt in range(tries):
+        transport, engine = await _start(player, root, timeout)
+        if attempt == tries - 1 or all(name in engine.options for name in player.options):
+            return transport, engine
+        await _kill(transport, engine)
+
+
 async def _configure(engine, player: Player, timeout: float) -> None:
     wanted = {k: v for k, v in player.options.items() if k in engine.options}
     await asyncio.wait_for(engine.configure(wanted), timeout)
@@ -119,7 +135,7 @@ async def node_limit(player: Player, root: Path = ROOT, timeout: float = 30.0,
     count, and that the count stays under twice what was asked.
     """
     try:
-        transport, engine = await _start(player, root, timeout)
+        transport, engine = await _start_announcing(player, root, timeout)
     except (OSError, asyncio.TimeoutError, chess.engine.EngineError):
         return "not tested"
     board = chess.Board(POSITIONS["castling available"])
@@ -155,7 +171,7 @@ async def check(player: Player, root: Path = ROOT, move_timeout: float = 30.0,
             report.problems.append(problem)
 
     try:
-        transport, engine = await _start(player, root, move_timeout)
+        transport, engine = await _start_announcing(player, root, move_timeout)
     except (OSError, asyncio.TimeoutError, chess.engine.EngineError) as err:
         note(f"did not start: {type(err).__name__} {err}".strip())
         return report

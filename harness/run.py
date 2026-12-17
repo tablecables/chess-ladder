@@ -88,8 +88,8 @@ def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, res
             concurrency: int, machine: str = "laptop", commit: str = "unknown", resamples: int = 1000,
             report: Callable[[str], None] = print, **paths) -> dict:
     """Smoke-test, play, fit and chart one match. Returns the result that was written to `ratings.json`."""
-    async def smoke_all():
-        return await asyncio.gather(*(smoke.check(p, probe_nodes=False) for p in players))
+    async def smoke_all():          # one at a time: a player that starts slowly on a busy machine can look broken
+        return [await smoke.check(p, probe_nodes=False) for p in players]
     failed = [r for r in asyncio.run(smoke_all()) if not r.ok]
     if failed:
         raise PlayersFailed("; ".join(f"{r.player}: {', '.join(r.problems)}" for r in failed))
