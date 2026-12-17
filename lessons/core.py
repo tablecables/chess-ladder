@@ -28,7 +28,8 @@ LESSONS = ROOT / "lessons"
 LEARNING = ROOT / "learning"
 
 HINT_WAIT = timedelta(minutes=25)     # between finishing the hand case, or the last hint, and the next hint
-REWRITE_WAIT = timedelta(days=2)      # between first passing the tests and rewriting from a blank file
+REWRITE_WAIT = timedelta(days=2)      # between first passing the tests and rewriting from the bare headers
+TEST_SECONDS = 30                     # a test run that takes longer than this is stopped: a loop is not ending
 PREFIX = "sealed:"
 TIME = "%Y-%m-%dT%H:%M:%SZ"
 
@@ -212,14 +213,22 @@ def test_groups(content: dict, root: Path = ROOT) -> dict[str, str]:
     return groups
 
 
-def run_details(content: dict, root: Path = ROOT) -> list[dict]:
-    """Run the kernel's tests. One entry per test, in order: name, group, outcome and message."""
+def run_details(content: dict, root: Path = ROOT, seconds: float = TEST_SECONDS) -> list[dict]:
+    """Run the kernel's tests. One entry per test, in order: name, group, outcome and message.
+
+    A run that does not finish within `seconds` is stopped and reported as a single entry
+    with the outcome "timeout". That is what a loop that never ends looks like.
+    """
     groups = test_groups(content, root)
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.xml"
-        subprocess.run([sys.executable, "-m", "pytest", content["tests"], "-q", "--no-header", "--tb=short",
-                        "-p", "no:cacheprovider", f"--junitxml={report}"],
-                       cwd=root, capture_output=True, text=True)
+        try:
+            subprocess.run([sys.executable, "-m", "pytest", content["tests"], "-q", "--no-header", "--tb=short",
+                            "-p", "no:cacheprovider", f"--junitxml={report}"],
+                           cwd=root, capture_output=True, text=True, timeout=seconds)
+        except subprocess.TimeoutExpired:
+            return [{"name": "tests", "group": "other", "outcome": "timeout",
+                     "message": f"The tests did not finish, so they were stopped after {seconds:g} seconds."}]
         if not report.exists():
             return []
         cases = list(ET.parse(report).getroot().iter("testcase"))
@@ -239,7 +248,8 @@ def run_details(content: dict, root: Path = ROOT) -> list[dict]:
 
 def count(details: list[dict]) -> dict[str, int]:
     tally = Counter(d["outcome"] for d in details)
-    return {"passed": tally["passed"], "failed": tally["failed"], "skipped": tally["skipped"], "errors": 0}
+    return {"passed": tally["passed"], "failed": tally["failed"] + tally["timeout"], "skipped": tally["skipped"],
+            "errors": 0}
 
 
 def run_tests(content: dict, root: Path = ROOT) -> dict[str, int]:
@@ -254,6 +264,14 @@ def all_pass(counts: dict[str, int]) -> bool:
 def view(stage: str, content: dict, details: list[dict], at: datetime) -> str:
     """What the watch command shows after a save: one line per function, and the first failing check."""
     lines = [f"{stage}   checked at {at.astimezone().strftime('%H:%M:%S')}", ""]
+    stopped = next((d for d in details if d["outcome"] == "timeout"), None)
+    if stopped:
+        return "\n".join(lines + [
+            stopped["message"],
+            "A loop in your code is probably not ending. Two things to check:",
+            "  1. Does something change on every trip round the loop?",
+            "  2. Can the test that stops the loop ever come true?",
+            "Save the file again and this view will rerun."])
     reasons = " ".join(d["message"] for d in details if d["outcome"] == "skipped")
     if details and all(d["outcome"] == "skipped" for d in details):
         if "hand case" in reasons:

@@ -360,3 +360,14 @@ def test_the_stamp_also_follows_other_files(tmp_path):
     before = core.stamp(content, tmp_path, log)
     log.write_text("{}\n")
     assert core.stamp(content, tmp_path, log) != before
+
+
+def test_a_test_run_that_never_ends_is_stopped_and_explained(tmp_path):
+    (tmp_path / "test_x.py").write_text("def test_a():\n    while True:\n        pass\n")
+    content = {"tests": "test_x.py", "kernel": "k.py", "hints": {"first": []}}
+    details = core.run_details(content, tmp_path, seconds=2)
+    assert [d["outcome"] for d in details] == ["timeout"]
+    assert not core.all_pass(core.count(details)) and core.count(details)["failed"] == 1
+    text = core.view("demo", content, details, T0)
+    assert "The tests did not finish, so they were stopped after 2 seconds." in text
+    assert "A loop in your code is probably not ending." in text
