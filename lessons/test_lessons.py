@@ -186,7 +186,7 @@ def test_status_records_a_pass_and_the_gate_needs_a_later_rewrite(lesson):
     lesson.tests = PASSING
     lesson.now += timedelta(hours=1)
     lesson.run("status", "demo")
-    assert "Kernel gate:  tests pass; rewrite from a blank file still to do" in lesson.text()
+    assert "Kernel gate:  tests pass; rewrite from the bare headers still to do" in lesson.text()
     assert "Rewrite opens: 2026-01-07 10:00 UTC" in lesson.text()
 
     assert lesson.run("rewrite", "demo") == 1

@@ -182,7 +182,7 @@ def gate(p: Progress) -> str:
     if p.rewrite_started:
         return "rewrite in progress"
     if p.passed:
-        return "tests pass; rewrite from a blank file still to do"
+        return "tests pass; rewrite from the bare headers still to do"
     return "not yet"
 
 
