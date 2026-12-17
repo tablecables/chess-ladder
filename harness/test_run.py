@@ -120,3 +120,24 @@ def test_pairings_are_listed_strongest_first_with_the_stronger_player_named_firs
     assert first["score"] == pytest.approx(0.7) and first["predicted"] == pytest.approx(0.75)
     assert first["pentanomial"] == [0, 1, 1, 1, 2]
     assert turned[1] == pairs[2] and turned[2] == pairs[1]
+
+
+def test_the_commit_is_marked_dirty_only_for_changes_outside_the_learners_files(tmp_path):
+    import subprocess
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                       check=True, capture_output=True)
+    for name in ("harness/fit.py", "learning/stage0.jsonl", "kernels/stage0_elo.py"):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text("one\n")
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-q", "-m", "first")
+    clean = run.git_commit(tmp_path)
+    assert clean and not clean.endswith("-dirty")
+    (tmp_path / "learning/stage0.jsonl").write_text("two\n")
+    (tmp_path / "kernels/stage0_elo.py").write_text("two\n")
+    assert run.git_commit(tmp_path) == clean
+    (tmp_path / "harness/fit.py").write_text("two\n")
+    assert run.git_commit(tmp_path) == clean + "-dirty"

@@ -27,7 +27,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Stage 0 kernel: `expected_score`, `fit_ratings` and `performance_rating` pass all 31 checks (Colin)
 - [x] Lessons run from the chat: questions, help and commands all go through the agent, with two panes open (agent)
 - [x] Replace Ordo in the harness with our own rating fit in Python, tested against the kernel and against Ordo (agent)
-- [ ] Show the Stage 0 learn note in chat, then compare the kernel with the harness fit (both)
+- [x] Show the Stage 0 learn note in chat (both). The comparison of the kernel with the harness fit goes in the stage note as a few lines, not a session.
 - [x] Stage 0 flashcards: four cards added to the Anki deck `Learning`, tagged `ladder::stage0` (both)
 - [ ] Rewrite the Stage 0 kernel from its bare headers, on or after 2026-12-19 20:25 UTC. The agent resets the file. (Colin)
 - [x] Add four reference engines to close the gaps: Rustic Alpha 1, BBC 1.1, Stash 19.0, Weiss 1.3 (agent)
@@ -36,7 +36,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] One-line lesson from the weak-anchors match, recorded in the ledger (Colin)
 - [x] Fit check: a rated run reports the score the ratings predict for each pairing next to the score that happened, and marks the pairings that are further off than chance allows (agent)
 - [x] Widen: a match can have each player meet only its nearest neighbours, a run that is cut short can be picked up, and a results page is generated from a run. `matches/stage0-pool.toml` holds the whole pool. (agent)
-- [ ] One-line guess for the Stage 0 pool run (Colin)
+- [x] One-line guess for the Stage 0 pool run: no prior (Colin)
 - [ ] Full Stage 0 run on the laptop: `uv run python -m harness.run matches/stage0-pool.toml --page`. 2,700 games in 27 pairings, about three hours. If the reference engines never drop a point to the weak anchors, the pool cannot be rated as one, and it needs a bridge player first: a reference engine held to a low node count. (agent)
 - [ ] Stage 0 note in the notes vault, reviewed together (both)
 - [ ] Check the whole history, then make the repo public. The history holds one stray engine profile file, added in commit `ccf70bb` and since removed. It has no private content, and can be dropped from the history at this step. (both)

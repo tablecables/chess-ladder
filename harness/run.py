@@ -47,11 +47,16 @@ class PlayersFailed(Exception):
 
 
 def git_commit(root: Path = ROOT) -> str:
-    """The current commit, marked `-dirty` when there are uncommitted changes."""
+    """The current commit, marked `-dirty` when there are uncommitted changes.
+
+    Changes in `learning/` and `kernels/` do not count. Those are the learner's
+    own files, they are often mid-edit, and no rated run uses them.
+    """
     def git(*args):
         return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True).stdout.strip()
     commit = git("rev-parse", "--short", "HEAD") or "unknown"
-    return commit + ("-dirty" if git("status", "--porcelain") else "")
+    changed = git("status", "--porcelain", "--", ".", ":(exclude)learning", ":(exclude)kernels")
+    return commit + ("-dirty" if changed else "")
 
 
 def default_concurrency() -> int:
