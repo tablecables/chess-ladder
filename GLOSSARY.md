@@ -22,7 +22,7 @@ _Avoid_: Side quest, tangent
 The final stage, where the remaining budget goes into the single best method.
 
 **Learning gate**:
-A condition on the learner, not the code, that a stage must meet to count: a kernel that passes and has been rewritten, and a passed tutor session.
+A condition on the learner, not the code, that a stage must meet to count: its hand-written kernel passes its tests.
 
 **Kernel**:
 A short, hand-written reference implementation of a stage's core idea, which the agent-written code must agree with.
@@ -39,6 +39,10 @@ _Avoid_: Spec (which means SPEC.md), instructions
 **Starter**:
 The file a kernel begins as: the function headers and what each must do, with every body still `pass`. It never says how.
 _Avoid_: Skeleton, template, scaffold
+
+**Toolbox**:
+The few pieces of Python syntax a kernel needs, shown on unrelated examples before the attempt.
+_Avoid_: Primer, cheat sheet
 
 **Hand case**:
 A few small cases the learner works out and answers before writing any code.

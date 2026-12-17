@@ -1,7 +1,13 @@
 """Work through a kernel lesson.
 
+A lesson is run from the chat: the agent asks the hand-case questions there, runs
+these commands and records the answers. A learner can also run them directly.
+
     uv run python -m lessons start stage0      # begin: creates the kernel file with its function headers
-    uv run python -m lessons hand stage0       # the hand case: answer before you code
+    uv run python -m lessons next stage0       # the next hand-case question, without waiting for an answer
+    uv run python -m lessons answer stage0 20  # record an answer to that question
+    uv run python -m lessons help stage0 fit_ratings --level 2 --note "..."   # record help given in chat
+    uv run python -m lessons hand stage0       # the hand case, asked and answered in the terminal
     uv run python -m lessons watch stage0      # rerun the tests every time you save
     uv run python -m lessons hint stage0 fit_ratings   # the next hint for one function
     uv run python -m lessons learn stage0      # the learn note, after your own attempt
@@ -96,6 +102,58 @@ def hand(c: Context) -> int:
     return 0
 
 
+def next_question(c: Context) -> int:
+    """Print the next unsolved hand-case question, for whoever is asking it in chat."""
+    p, questions = c.progress, c.content["hand"]
+    if p.started is None:
+        c.record("started")
+    for number, question in enumerate(questions):
+        if number not in p.hand_solved:
+            c.say(f"Question {number + 1} of {len(questions)}\n{question['prompt']}")
+            return 0
+    c.say("The hand case is done.")
+    return 0
+
+
+def answer(c: Context) -> int:
+    """Record one answer to the next unsolved hand-case question. It never shows the right answer."""
+    p, questions, typed = c.progress, c.content["hand"], (c.options.get("function") or "").strip()
+    if not typed:
+        c.say("Give the answer after the lesson name.")
+        return 2
+    if p.started is None:
+        c.record("started")
+    for number, question in enumerate(questions):
+        if number in p.hand_solved:
+            continue
+        right = core.answer_is_right(question, typed)
+        c.record("hand", question=number, typed=typed, correct=right)
+        if right:
+            c.say(f"Question {number + 1}: right.")
+            if number == len(questions) - 1 or all(n in p.hand_solved for n in range(number + 1, len(questions))):
+                if c.progress.attempt_began is None:
+                    c.record("hand_done")
+                c.say("The hand case is done. The kernel tests are open.")
+        elif p.wrong_by_question.get(number, 0) + 1 >= 3 and question.get("nudge"):
+            c.say(f"Question {number + 1}: not right. A nudge: {question['nudge']}")
+        else:
+            c.say(f"Question {number + 1}: not right.")
+        return 0
+    c.say("The hand case is already done.")
+    return 0
+
+
+def help_given(c: Context) -> int:
+    """Record help that was given in chat, so the log tells the real story."""
+    function, level, note = c.options.get("function"), c.options.get("level"), c.options.get("note") or ""
+    if function not in c.content["hints"] or level not in (1, 2, 3, 4):
+        c.say("Name the function and a level from 1 to 4: " + ", ".join(c.content["hints"]))
+        return 2
+    c.record("help", function=function, level=level, note=note, channel="chat")
+    c.say(f"Recorded help at level {level} for {function}.")
+    return 0
+
+
 def hint(c: Context) -> int:
     p, hints, function = c.progress, c.content["hints"], c.options.get("function")
     if function not in hints:
@@ -168,13 +226,13 @@ def watch(c: Context) -> int:
 def status(c: Context) -> int:
     counts, at = core.run_tests(c.content, c.root), c.clock()
     p = core.note_pass(c.stage, c.learning, at) if core.all_pass(counts) else c.progress
-    hints = ", ".join(f"{name} level {level}" for name, level in sorted(p.hints.items())) or "none"
+    hints = ", ".join(f"{name} up to level {level}" for name, level in sorted(p.hints.items())) or "none"
     c.say(f"Lesson {c.stage}")
     c.say(f"  Started:      {p.started.strftime('%Y-%m-%d %H:%M UTC') if p.started else 'no'}")
     c.say(f"  Hand case:    {len(p.hand_solved)} of {len(c.content['hand'])} solved, {p.hand_wrong} wrong answers")
     c.say(f"  Tests:        {counts['passed']} passed, {counts['failed'] + counts['errors']} failed, "
           f"{counts['skipped']} not yet reached")
-    c.say(f"  Hints opened: {hints}")
+    c.say(f"  Help given:   {hints}")
     c.say(f"  Learn note:   {'opened' if p.learn_opened else 'closed'}")
     c.say(f"  Kernel gate:  {core.gate(p)}")
     if p.passed and not p.rewrite_started:
@@ -208,8 +266,8 @@ def rewrite(c: Context) -> int:
     return 0
 
 
-COMMANDS = {"start": start, "hand": hand, "hint": hint, "learn": learn, "watch": watch, "status": status,
-            "rewrite": rewrite}
+COMMANDS = {"start": start, "next": next_question, "answer": answer, "help": help_given, "hand": hand, "hint": hint,
+            "learn": learn, "watch": watch, "status": status, "rewrite": rewrite}
 
 
 def main(argv=None, ask=input, say=print, clock=core.now, learning: Path = core.LEARNING,
@@ -217,15 +275,17 @@ def main(argv=None, ask=input, say=print, clock=core.now, learning: Path = core.
     parser = argparse.ArgumentParser(prog="lessons", description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("stage", help="the lesson, e.g. stage0")
-    parser.add_argument("function", nargs="?", help="for hint: the function you are stuck on")
+    parser.add_argument("function", nargs="?", help="for hint and help: the function; for answer: the answer")
     parser.add_argument("--now", action="store_true", help="for hint: open it before the wait is over")
+    parser.add_argument("--level", type=int, help="for help: the hint level the help amounted to, 1 to 4")
+    parser.add_argument("--note", help="for help: a line on what was discussed")
     args = parser.parse_args(argv)
     try:
         content = core.load(args.stage, lessons)
     except FileNotFoundError as err:
         say(str(err))
         return 2
-    options = {"function": args.function, "early": args.now, **options}
+    options = {"function": args.function, "early": args.now, "level": args.level, "note": args.note, **options}
     return COMMANDS[args.command](Context(args.stage, content, ask, say, clock, learning, lessons, root, options))
 
 

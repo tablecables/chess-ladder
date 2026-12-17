@@ -371,3 +371,42 @@ def test_a_test_run_that_never_ends_is_stopped_and_explained(tmp_path):
     text = core.view("demo", content, details, T0)
     assert "The tests did not finish, so they were stopped after 2 seconds." in text
     assert "A loop in your code is probably not ending." in text
+
+
+# ---- running the lesson from chat -------------------------------------------
+
+def test_the_hand_case_can_be_asked_and_answered_one_command_at_a_time(lesson):
+    lesson.run("next", "demo")
+    assert lesson.text() == "Question 1 of 2\nWhat is 2 + 2?"
+    lesson.run("answer", "demo", "5")
+    assert lesson.text() == "Question 1: not right."
+    lesson.run("answer", "demo", "6")
+    lesson.run("answer", "demo", "7")
+    assert lesson.text() == "Question 1: not right. A nudge: Count on your fingers."
+    lesson.run("answer", "demo", "4")
+    assert lesson.text() == "Question 1: right."
+    lesson.run("next", "demo")
+    assert lesson.text().startswith("Question 2 of 2")
+    lesson.run("answer", "demo", "low")
+    assert lesson.said == ["Question 2: right.", "The hand case is done. The kernel tests are open."]
+    state = lesson.state()
+    assert state.hand_solved == {0, 1} and state.hand_wrong == 3 and state.attempt_began == T0
+    lesson.run("next", "demo")
+    assert lesson.text() == "The hand case is done."
+    lesson.run("answer", "demo", "4")
+    assert lesson.text() == "The hand case is already done."
+
+
+def test_an_answer_needs_some_text(lesson):
+    assert lesson.run("answer", "demo") == 2
+
+
+def test_help_given_in_chat_is_recorded_and_shows_in_the_status(lesson):
+    assert lesson.run("help", "demo", "double", "--level", "3", "--note", "talked through the steps") == 0
+    entry = lesson.log()[-1]
+    assert (entry["event"], entry["function"], entry["level"], entry["channel"]) == ("help", "double", 3, "chat")
+    assert lesson.state().hints == {"double": 3} and lesson.state().last_hint is None
+    lesson.run("status", "demo")
+    assert "Help given:   double up to level 3" in lesson.text()
+    assert lesson.run("help", "demo", "double", "--level", "9") == 2
+    assert lesson.run("help", "demo", "nothing", "--level", "1") == 2

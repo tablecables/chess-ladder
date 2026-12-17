@@ -2,26 +2,14 @@
 
 You write three functions in `kernels/stage0_elo.py`. Nothing in that file comes from an agent. This page says what the functions must do. It never says how.
 
-How to set up your editor and terminal is in [`lessons/README.md`](../README.md).
-
-## How the lesson runs
-
-1. **Start.** `uv run python -m lessons start stage0` creates `kernels/stage0_elo.py` with the three function headers. Each body is `pass`, and each docstring repeats the contract.
-2. **Read the contract** below, and nothing else yet.
-3. **Hand case.** `uv run python -m lessons hand stage0` asks eight short questions. Work each one out yourself before you write any code. Using Python as a calculator is fine. The kernel tests stay closed until this is done.
-4. **Attempt.** Write a plan in your own words as comments, then one function at a time. Keep `uv run python -m lessons watch stage0` running beside your editor: it reruns the tests on every save and shows the first failing check. Each test is skipped until the function it needs exists.
-5. **Learn note.** `uv run python -m lessons learn stage0` opens a short explanation with a worked example. It opens 25 minutes after you finish the hand case, or once the tests pass. Read it against your own attempt.
-6. **After the tests pass,** do the steps under "After the tests pass" below.
-7. **Rewrite.** At least two days later, `uv run python -m lessons rewrite stage0` puts the kernel file back to its bare headers, and you write the bodies again from memory. The kernel counts only after that.
-
-`uv run python -m lessons status stage0` shows where you are at any time.
+How a lesson runs, and what to keep open, is in [`lessons/README.md`](../README.md).
 
 ## Rules
 
 - Type the kernel yourself, using only Python's standard library.
-- **Hints cost something.** `uv run python -m lessons hint stage0 <function>` opens one level at a time, four levels per function. Before each you write one line on what you think is wrong, and after it one line on what changed. The next hint opens 25 minutes after you finish the hand case or after your last hint. Levels 1 to 3 contain no code.
-- **No agent writes or fixes kernel code,** in chat or in the file. Ask an agent or the tutor about the idea, and it will answer at a hint level.
-- Everything you open is logged in `learning/stage0.jsonl`.
+- The hand case comes first. The kernel tests stay closed until its eight questions are answered.
+- Write the functions from the top. `performance_rating` is part two, after the first two pass.
+- No agent writes or fixes kernel code. Ask about the idea, and the agent answers with a question, a plain fact, or a worked case on other numbers.
 
 ## The contract
 
@@ -53,9 +41,6 @@ Example: `performance_rating([1500], 0.75)` is about 1691.
 
 ## After the tests pass
 
-1. **Explain.** In `learning/stage0.md`, write a few sentences on why your fit works and what would break it.
-2. **Say what breaks before you break it.** Which tests fail if you delete the part that fixes the anchor? Write your answer, then try it.
-3. **Tutor session.** In a new session, say "teach me Elo ratings and the rating fit", and give the tutor your code and your hint record. Save its state block in `learning/stage0.md`.
-4. **Compare.** Only now does an agent write the harness's own fitter. Read it against yours and note the differences.
-5. **Flashcards.** Make cards for the facts, not the code: the curve, the condition the fit satisfies, and why a clean sweep has no answer.
-6. **Rewrite,** two or more days later.
+1. **Learn note.** Read the short explanation against your own code.
+2. **Compare.** Only now does an agent write the harness's own fit. Read it against yours and note the differences.
+3. **Flashcards.** Cards for the facts and the syntax that mattered, not for the code.

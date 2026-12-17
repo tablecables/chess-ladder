@@ -3,10 +3,10 @@
     uv run python scripts/rex_lesson.py stage0
 
 It starts the lesson, which creates the kernel file with its function headers
-if it is not there yet. Then one tab holds three panes: the editor on the
-kernel file on the left, the tests rerun on every save at the top right, and
-the hand case waiting for your first answer at the bottom right. Add --page
-for a second tab that shows the lesson page, read-only.
+if it is not there yet. Then one tab holds two panes: the editor on the kernel
+file on the left, and the tests, rerun on every save, on the right. Everything
+else in a lesson happens in the chat. Add --page for a second tab that shows
+the lesson page, read-only.
 
 Needs Rex, a terminal multiplexer (https://www.superlogical.com/). Run this
 from a terminal inside Rex, or pass --session when running it from elsewhere.
@@ -113,14 +113,11 @@ def main(argv: list[str] | None = None) -> int:
 
     code = rex.new_tab(f"{args.stage} kernel")
     tests = rex.split(code, "right", 45, "tests")
-    shell = rex.split(tests, "below", 50, "shell")
     rex.type_line(tests, f"uv run python -m lessons watch {args.stage}")
     rex.type_line(code, f"{editor} {content['kernel']}")
-    rex.type_line(shell, f"uv run python -m lessons hand {args.stage}")
-    rex.call("focus", shell)
+    rex.call("focus", code)
     if not args.dry_run:
-        print(f"Opened the tab '{args.stage} kernel'.")
-        print("The bottom-right pane has the focus and is waiting for your first hand-case answer.")
+        print(f"Opened the tab '{args.stage} kernel': the editor on the left, the tests on the right.")
     return 0
 
 

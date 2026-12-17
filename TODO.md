@@ -22,14 +22,14 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Tests for the Stage 0 kernel, in `kernels/test_stage0_elo.py` (agent)
 - [x] Stage 0 lesson: contract, hand case, hint levels, learn note, and the `lessons` command (agent)
 - [x] Watch mode for kernel tests, and editor settings that keep AI completion out of `kernels/` (agent)
-- [ ] Check in Cursor that no AI suggestions appear in the kernel file (Colin)
 - [x] Starter file with function headers, the hand case waiting in the shell pane, and a Rex layout that sets it all up (agent)
-- [ ] Stage 0 hand case: `uv run python -m lessons hand stage0` (Colin)
-- [ ] Stage 0 kernel: `expected_score`, `fit_ratings`, then `performance_rating`, in `kernels/stage0_elo.py` (Colin)
-- [ ] Explain in `learning/stage0.md`, then the tutor session on Elo ratings and the rating fit (Colin)
-- [ ] Replace Ordo in the harness with our own rating fit, which must agree with the kernel. Keep Ordo as a cross-check in tests. Only after the kernel passes. (agent)
-- [ ] Compare the kernel with that fit, and make flashcards for the facts (Colin)
-- [ ] Rewrite the kernel from its bare headers, two or more days after it first passes (Colin)
+- [x] Stage 0 hand case (Colin)
+- [x] Stage 0 kernel: `expected_score`, `fit_ratings` and `performance_rating` pass all 31 checks (Colin)
+- [x] Lessons run from the chat: questions, help and commands all go through the agent, with two panes open (agent)
+- [ ] Replace Ordo in the harness with our own rating fit in Python, which must agree with the kernel. Keep Ordo as a cross-check in tests. (agent)
+- [ ] Compare the kernel with that fit, in chat (both)
+- [ ] Stage 0 flashcards: the facts and the syntax that mattered, approved and added to Anki. Simplify the decks first. (both)
+- [ ] Decide whether a kernel must be written again from its bare headers some days later (Colin)
 - [x] Add four reference engines to close the gaps: Rustic Alpha 1, BBC 1.1, Stash 19.0, Weiss 1.3 (agent)
 - [x] One-ply player, and a match between the three weak anchors, defined but not played (agent)
 - [ ] One-line guess for the weak-anchors match (Colin)
@@ -65,7 +65,7 @@ Decided on 2026-12-16: everything runs on the laptop for now. These wait until s
 - Lichess bot account as a public showcase and outside check.
 - Submit the Stage 7 engine to the CCRL rating list.
 - Scaling-law fits.
-- Flashcards from key moments, pushed to Anki as they happen. A card is made only after Colin has produced the fact himself, drafted from his own words in the lesson log and the ledger, one fact per card. Deck and timing still to be decided.
+- A way to scale up on Python syntax: a toolbox at the start of each lesson, syntax flashcards, and perhaps a short warm-up of "what does this print" questions in chat.
 - A second kernel for the stopping rule of A/B tests (SPRT), when A/B testing starts in Stage 2.
 - Agent research loops in Stage 7, with traces saved.
 

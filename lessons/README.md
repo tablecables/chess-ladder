@@ -1,40 +1,45 @@
 # Kernel lessons
 
-A lesson is everything you work through for one kernel. Each stage has a folder here with its lesson page. The kernel itself goes in `kernels/`, and you write it by hand.
+A lesson is everything you work through for one kernel. The kernel goes in `kernels/`, and you write it by hand.
 
-## Setting up your screen
+A lesson is run from a chat with a coding agent. The agent asks the questions, gives the help, runs every command and records what happened. You write the code.
 
-**With Rex,** one command builds the whole layout:
+## What you keep open
+
+Two things, side by side:
+
+- **The editor,** on the kernel file.
+- **The tests pane.** It reruns the tests every time you save, and shows one line per function and the first failing check. If a loop in your code never ends, it says so after 30 seconds.
+
+With Rex, the agent sets both up with `uv run python scripts/rex_lesson.py stage0`. Without Rex, open the kernel file in any editor and run `uv run python -m lessons watch stage0` in a terminal beside it.
+
+On editors: micro is a plain terminal editor with no AI features (Ctrl-S saves, Ctrl-Q quits, Ctrl-Z undoes). If you use Cursor, the file `.cursorignore` tells it to keep its AI features out of `kernels/` and `learning/`. Check once that no grey suggestions appear in the kernel file.
+
+## How a lesson goes
+
+1. **Toolbox.** The few pieces of Python the kernel needs, shown on unrelated examples.
+2. **Contract.** The kernel file starts with the function headers and what each must do. Every body is `pass`.
+3. **Hand case.** A few small questions, asked in chat one at a time, before any code. The tests stay closed until they are answered.
+4. **Attempt.** Write a plan in your own words, then one function at a time. Ask for help in chat whenever you want it.
+5. **Learn note.** A short explanation with a worked example, once the tests pass or when you ask for it.
+6. **Compare.** The agent writes its own version only now. Read it against yours.
+7. **Flashcards.** The facts and syntax that mattered, drafted from the lesson and added to Anki once you approve them.
+
+The help is Socratic by default: questions that let you find the next step. When what blocks you is a forgotten fact or a piece of syntax, the agent says it plainly. It never writes the kernel's code.
+
+## Commands the agent runs
 
 ```
-uv run python scripts/rex_lesson.py stage0
+uv run python -m lessons start stage0     # creates the kernel file with its function headers
+uv run python -m lessons next stage0      # the next hand-case question
+uv run python -m lessons answer stage0 20 # record an answer to it
+uv run python -m lessons help stage0 fit_ratings --level 2 --note "..."   # record help given in chat
+uv run python -m lessons learn stage0     # the learn note
+uv run python -m lessons status stage0    # where the lesson stands
+uv run python -m lessons watch stage0     # the tests pane
 ```
 
-It starts the lesson, then opens a tab with the editor on the kernel file on the left, the tests rerunning at the top right and the hand case waiting for your first answer at the bottom right. Everything you need to begin is in that one tab. Run it from a terminal inside Rex, or add `--session NAME` from elsewhere.
-
-**Without Rex,** two windows side by side are enough.
-
-**Left: an editor with the kernel file open.** Two options:
-
-- **Cursor.** Open the repo folder. It finds the Python environment in `.venv` by itself. The file `.cursorignore` tells Cursor to keep its AI features away from `kernels/` and `learning/`. Check this once: type in the kernel file, and no grey suggestions should appear. If they do, turn Cursor Tab off for the file from the menu in the bottom-right corner.
-- **micro,** a plain editor that runs in the terminal. `brew install micro`, then `micro kernels/stage0_elo.py`. Ctrl-S saves, Ctrl-Q quits, Ctrl-Z undoes, and the mouse works. It has no AI features at all.
-
-**Right: a terminal, split in two.** In Ghostty, Cmd+D splits to the right and Cmd+Shift+D splits downward. Cmd+[ and Cmd+] move between the panes.
-
-- **Top pane:** `uv run python -m lessons watch stage0`. It reruns the tests every time you save, and shows one line per function and the first failing check. Ctrl-C stops it.
-- **Bottom pane:** the lesson commands, starting with the hand case. Later, `uv run python -i kernels/stage0_elo.py` opens Python with your functions loaded, so you can call them by hand. Run it again after you change the file.
-
-## Commands
-
-```
-uv run python -m lessons start stage0     # begin: creates the kernel file with its function headers
-uv run python -m lessons hand stage0      # the hand case, answered before any code
-uv run python -m lessons watch stage0     # rerun the tests on every save
-uv run python -m lessons hint stage0 fit_ratings    # the next hint for one function
-uv run python -m lessons learn stage0     # the learn note, after your own attempt
-uv run python -m lessons status stage0    # where you stand
-uv run python -m lessons rewrite stage0   # start the rewrite from the bare headers
-```
+Everything is logged in `learning/<stage>.jsonl`.
 
 ## Lessons
 

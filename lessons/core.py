@@ -93,6 +93,7 @@ class Progress:
     hand_wrong: int = 0
     attempt_began: datetime | None = None                    # when the hand case was finished and coding could start
     hints: dict[str, int] = field(default_factory=dict)      # function -> highest level opened
+    wrong_by_question: dict[int, int] = field(default_factory=dict)
     last_hint: datetime | None = None
     learn_opened: datetime | None = None
     passed: datetime | None = None
@@ -116,11 +117,13 @@ def progress(log: list[dict]) -> Progress:
             p.hand_solved.add(entry["question"])
         elif kind == "hand":
             p.hand_wrong += 1
+            p.wrong_by_question[entry["question"]] = p.wrong_by_question.get(entry["question"], 0) + 1
         elif kind == "hand_done" and p.attempt_began is None:
             p.attempt_began = at
-        elif kind == "hint":
+        elif kind in ("hint", "help"):                       # a hint from the command, or help given in chat
             p.hints[entry["function"]] = max(p.hints.get(entry["function"], 0), entry["level"])
-            p.last_hint = at
+            if kind == "hint":
+                p.last_hint = at
         elif kind == "learn" and p.learn_opened is None:
             p.learn_opened = at
         elif kind == "passed" and p.passed is None:

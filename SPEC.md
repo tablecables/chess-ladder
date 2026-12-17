@@ -16,9 +16,8 @@
 - Give each method a bounded first experiment.
 - One living ledger: config, guess, machine alias, commit, CPU/GPU hours, result, lesson. The source of truth is `ledger.jsonl`, an append-only event log written by the harness. `LEDGER.md` is generated from it and never edited by hand.
 - One working queue (`TODO.md`): current steps, what is next, and an inbox for ideas.
-- **A stage counts when both learning gates pass:**
-  1. The stage's kernel is hand-written, its tests pass, and its function bodies have been written again from the bare headers at least two days later.
-  2. A socratic-tutor session on the stage topic, held after the first attempt at the kernel, reaches 4/5. Its state block is saved in `learning/<stage>.md`.
+- **A stage counts when its learning gate passes:** the stage's kernel is hand-written and its tests pass. Whether the kernel must also be written again from its bare headers some days later is still to be decided.
+- **Tutoring happens in the chat, while the kernel is being written.** There is no separate tutor session and no written explanation to hand in.
 - **Guesses are a habit, not a gate.** Before a run, write a one-line guess with a range in the ledger. "No prior" is a valid entry. Don't spend time on it.
 - **Every long run is watchable:** it prints a compact progress line (step or games done, current metric, rate, time left) and writes the same to its run folder.
 
@@ -41,20 +40,21 @@
 
 ## Kernel lessons
 
-Each kernel comes with a lesson in `lessons/<stage>/`, built from the research in `docs/research/kernel-lesson-design.md`. The order is fixed:
+Each kernel comes with a lesson in `lessons/<stage>/`. The research behind the format is in `docs/research/kernel-lesson-design.md`. How the format changed after the first lesson is in `docs/adr/0008-lessons-run-in-the-chat.md`.
 
-1. **Recall:** two or three questions on earlier kernels, answered from memory.
-2. **Contract:** what the functions must do, never how. The kernel file starts as a starter: the function headers with this contract in their docstrings, and every body still `pass`.
-3. **Hand case:** a few small cases worked out and answered before any code. The kernel tests stay closed until then.
+A lesson is run from the chat. The learner keeps two things open, the editor and a tests pane that reruns on every save. The agent runs every command and reports the result.
+
+1. **Toolbox:** the few pieces of Python the kernel needs, shown in chat on unrelated examples before the attempt.
+2. **Contract:** the kernel file starts as a starter: the function headers, with what each must do in its docstring, and every body still `pass`. It never says how.
+3. **Hand case:** a few small cases, asked in chat one at a time and answered before any code. The agent records each answer. The kernel tests stay closed until then.
 4. **Attempt:** a plan in the learner's own words, then one function at a time against the tests.
-5. **Learn note:** a short explanation with a worked example, opened after the attempt.
-6. **Explain,** then the tutor session, which uses the learner's code as its material.
-7. **Compare** with the agent-written counterpart, which is written only after the kernel passes.
-8. **Change:** one follow-up that alters the requirement.
-9. **Rewrite** the function bodies from the bare headers at least two days later.
+5. **Learn note:** a short explanation with a worked example, shown in chat once the tests pass, or earlier if asked for.
+6. **Compare** with the agent-written counterpart, which is written only after the kernel passes.
+7. **Flashcards:** the facts and the syntax that mattered, drafted by the agent from the lesson's key moments and added to Anki once approved.
 
-- **Hints cost something.** There are four levels per function, opened one at a time with `python -m lessons hint`. Each needs a 25-minute wait, counted from the end of the hand case or from the last hint, and one written line before and one after. Levels 1 to 3 contain no code. Every use is logged in `learning/<stage>.jsonl`.
-- **Agents and the tutor follow the same levels** and never write kernel code.
+- **Help comes in chat and follows four levels:** which behaviour fails, the name of the idea, the steps in words, then a worked case on other numbers. It is Socratic by default. When the block is a forgotten fact or a piece of syntax, the agent says it plainly, and shows syntax on an unrelated example. The agent records the help it gives with `lessons help`.
+- **Agents never write kernel code,** in chat or in a file.
+- **Showing beats asking.** When a question stalls, the agent runs the learner's own line or equation on a few numbers and lets them react to the output.
 - **Attempt first is the default.** For a stage where nearly everything is new at once, the learn note may come first. That is decided per stage.
 - **Hand-roll what the project exists to teach, and borrow the plumbing.** Once a kernel passes, the agent-written counterpart replaces any outside tool that did the same job, and the outside tool stays only as a cross-check in tests. For Stage 0, our own rating fit replaces Ordo. Running games stays with fastchess, and chess rules in Python stay with python-chess.
 
@@ -116,7 +116,7 @@ chess-ladder/
   kernels/   # hand-written Python kernels and their tests
   lessons/   # one lesson per kernel: contract, hand case, hints and learn note
   rungs/     # one named config per rated player
-  learning/  # per stage: the log of the lesson, the learner's notes and the tutor's state
+  learning/  # per stage: the log of the lesson
   data/      # download + preprocessing scripts (data gitignored)
   runs/      # game files and logs per run (not in git)
 ```
@@ -144,7 +144,7 @@ Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (mat
 
 ## The path (learn → build → done when)
 
-Every "done when" also requires both learning gates. Each stage's first experiment is sized to run on the laptop. Where a stage below names the A100 or CUDA, that is the larger run that waits for other machines.
+Every "done when" also requires the learning gate. Each stage's first experiment is sized to run on the laptop. Where a stage below names the A100 or CUDA, that is the larger run that waits for other machines.
 
 **Stage 0: Harness (the tracer bullet).**
 - Learn: Elo math, pentanomial stats, SPRT, why books and pairs matter.
