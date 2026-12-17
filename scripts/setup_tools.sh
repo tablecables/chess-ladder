@@ -18,11 +18,18 @@ fetch() { # name url ref
   git -C "$SRC/$1" checkout --quiet --force "$3" || return 1
 }
 
+# True for a binary that was built to record a profile of itself. Such a build is the first
+# half of a profile-guided build. It runs slowly and writes a profile file wherever it is run,
+# so it must never be the binary that gets rated.
+instrumented() { [ -f "$1" ] && strings -a "$1" 2>/dev/null | grep -q -e __llvm_profile -e profraw -e '\.gcda'; }
+
 run() { # name output-binary function
   name=$1; out=$2; fn=$3; tag=${4:-}
-  if [ -e "$BIN/$out" ]; then SUMMARY="$SUMMARY\n$name: ok (already built)"; return; fi
-  if ( set -e; $fn "$name" "$tag" ) > "$LOGS/$name.log" 2>&1 && [ -e "$BIN/$out" ]; then
+  if [ -e "$BIN/$out" ] && ! instrumented "$BIN/$out"; then SUMMARY="$SUMMARY\n$name: ok (already built)"; return; fi
+  if ( set -e; $fn "$name" "$tag" ) > "$LOGS/$name.log" 2>&1 && [ -e "$BIN/$out" ] && ! instrumented "$BIN/$out"; then
     SUMMARY="$SUMMARY\n$name: ok"
+  elif instrumented "$BIN/$out"; then
+    SUMMARY="$SUMMARY\n$name: FAILED, the build stopped halfway through its profile-guided steps (see tools/logs/$name.log)"
   else
     SUMMARY="$SUMMARY\n$name: FAILED (see tools/logs/$name.log)"
   fi
@@ -100,7 +107,15 @@ b_blunder() { fetch "$1" https://github.com/deanmchris/blunder "$2"
   cd "$SRC/$1"; GO=$(go_bin); GOFLAGS=-mod=mod "$GO" build -o "$BIN/$1" ./blunder; }
 
 b_weiss() { fetch "$1" https://github.com/TerjeKir/weiss "$2"
-  cd "$SRC/$1/src"; make clean >/dev/null 2>&1 || true; make -j"$JOBS"
+  cd "$SRC/$1/src"; make clean >/dev/null 2>&1 || true; rm -rf weiss pgo ./*.profraw ./*.profdata
+  if [ "$OS" = Darwin ]; then
+    # On macOS `gcc` is clang. From 1.3 the makefile's default is a profile-guided build, and
+    # under the name gcc it takes the wrong steps and stops halfway. Name clang, and point it
+    # at the profile tool, which macOS keeps off the path.
+    make CC=clang PGOMERGE="xcrun llvm-profdata merge -output=weiss.profdata *.profraw" || return 1
+  else
+    make -j"$JOBS" || return 1
+  fi
   f=$(find .. -maxdepth 2 -type f -perm -u+x -iname 'weiss*' | head -1); cp "$f" "$BIN/$1"; }
 
 b_ethereal() { fetch "$1" https://github.com/AndyGrant/Ethereal "$2"
