@@ -283,8 +283,8 @@ def view(stage: str, content: dict, details: list[dict], at: datetime) -> str:
     reasons = " ".join(d["message"] for d in details if d["outcome"] == "skipped")
     if details and all(d["outcome"] == "skipped" for d in details):
         if "hand case" in reasons:
-            return "\n".join(lines + [f"The tests are closed until the hand case is done:  "
-                                      f"uv run python -m lessons hand {stage}"])
+            return "\n".join(lines + ["The tests are closed until the hand case is done. "
+                                      "The tutor asks its questions in the chat."])
         if "does not exist yet" in reasons:
             return "\n".join(lines + [f"Create {content['kernel']} to begin. Save it and this view updates."])
     width = max(len(name) for name in content["hints"])

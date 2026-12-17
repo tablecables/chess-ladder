@@ -17,7 +17,7 @@ The plan is in [SPEC.md](SPEC.md), the working queue is in [TODO.md](TODO.md), a
 | `rungs/` | One named config per rated player |
 | `matches/` | One file per match: who plays, how many openings, which rules |
 | `results/` | Ratings and charts per run |
-| `scripts/` | Tool setup and the publishing guard |
+| `scripts/` | Tool setup, the publishing guard, and the lesson layout and tutor launchers |
 | `docs/adr/` | Short records of the decisions that were real trade-offs |
 | `docs/index.html` | The results page, generated from the pool's latest run |
 | `viewer/` | Terminal and web game viewers |

@@ -44,7 +44,7 @@
 
 Each kernel comes with a lesson in `lessons/<stage>/`. The research behind the format is in `docs/research/kernel-lesson-design.md`. How the format changed after the first lesson is in `docs/adr/0008-lessons-run-in-the-chat.md`.
 
-A lesson is run from the chat. The learner keeps two things open, the editor and a tests pane that reruns on every save. The agent runs every command and reports the result.
+A lesson is run from a chat with a tutor agent, which follows `lessons/tutor.md`. The learner keeps one tab open with three panes: the editor, a tests pane that reruns on every save, and the tutor. The tutor runs every lesson command and reports the result, and it has no tools that edit files. The main session stays the orchestrator for matches, builds and the repo.
 
 1. **Toolbox:** the few pieces of Python the kernel needs, shown in chat on unrelated examples before the attempt.
 2. **Contract:** the kernel file starts as a starter: the function headers, with what each must do in its docstring, and every body the learner writes still `pass`. It never says how. Plumbing that is not the kernel's idea is given complete.

@@ -1,12 +1,13 @@
 """Open a Rex tab laid out for writing a kernel.
 
-    uv run python scripts/rex_lesson.py stage0
+    uv run python scripts/rex_lesson.py stage2 --tutor
 
 It starts the lesson, which creates the kernel file with its function headers
-if it is not there yet. Then one tab holds two panes: the editor on the kernel
-file on the left, and the tests, rerun on every save, on the right. Everything
-else in a lesson happens in the chat. Add --page for a second tab that shows
-the lesson page, read-only.
+if it is not there yet. Then one tab holds the panes: the editor on the kernel
+file on the left, and the tests, rerun on every save, on the right. With
+--tutor a third pane under the tests runs the tutor, an agent to chat to
+(`scripts/tutor.sh`). Add --page for a second tab that shows the lesson page,
+read-only.
 
 Needs Rex, a terminal multiplexer (https://www.superlogical.com/). Run this
 from a terminal inside Rex, or pass --session when running it from elsewhere.
@@ -69,9 +70,10 @@ class Rex:
         return made["block_ids"][0]
 
     def split(self, anchor: str, direction: str, percent: int, label: str) -> str:
+        """Split off a new pane that takes `percent` of the space, and return its id."""
         made = self.call("split", "-b", anchor, f"--split={direction}", "--ratio", str(percent), "-c", str(ROOT),
                          "--label", label, wants_json=True)
-        return made["block_ids"][0]
+        return next(block for block in made["block_ids"] if block != anchor)
 
     def type_line(self, block: str, line: str) -> None:
         """Type a command at the pane's shell prompt and press Return."""
@@ -91,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("stage", help="the lesson, e.g. stage0")
     parser.add_argument("--session", help="the Rex session to add the tabs to; not needed inside Rex")
     parser.add_argument("--page", action="store_true", help="also open the lesson page in a second tab")
+    parser.add_argument("--tutor", action="store_true", help="add a pane under the tests with the tutor to chat to")
     parser.add_argument("--dry-run", action="store_true", help="print the rex commands without running them")
     args = parser.parse_args(argv)
 
@@ -114,10 +117,15 @@ def main(argv: list[str] | None = None) -> int:
     code = rex.new_tab(f"{args.stage} kernel")
     tests = rex.split(code, "right", 45, "tests")
     rex.type_line(tests, f"uv run python -m lessons watch {args.stage}")
-    rex.type_line(code, f"{editor} {content['kernel']}")
+    if args.tutor:
+        tutor = rex.split(tests, "below", 65, "tutor")
+        rex.type_line(tutor, f"scripts/tutor.sh {args.stage}")
+    wrap = " -softwrap true -wordwrap true" if editor == "micro" else ""       # long lines fold; nothing scrolls sideways
+    rex.type_line(code, f"{editor}{wrap} {content['kernel']}")
     rex.call("focus", code)
     if not args.dry_run:
-        print(f"Opened the tab '{args.stage} kernel': the editor on the left, the tests on the right.")
+        print(f"Opened the tab '{args.stage} kernel': the editor on the left, the tests on the right"
+              + (", and the tutor under the tests." if args.tutor else "."))
     return 0
 
 

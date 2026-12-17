@@ -244,7 +244,7 @@ def test_tests_are_grouped_by_the_function_they_ask_for():
 def test_the_view_says_when_the_hand_case_is_still_to_do():
     details = [detail("test_a", "first", "skipped", "do the hand case first: uv run ...")]
     assert core.view("demo", WATCHED, details, T0).splitlines()[-1] == \
-        "The tests are closed until the hand case is done:  uv run python -m lessons hand demo"
+        "The tests are closed until the hand case is done. The tutor asks its questions in the chat."
 
 
 def test_the_view_says_when_the_kernel_file_is_missing():

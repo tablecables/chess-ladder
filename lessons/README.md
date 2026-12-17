@@ -2,16 +2,17 @@
 
 A lesson is everything you work through for one kernel. The kernel goes in `kernels/`, and you write it by hand.
 
-A lesson is run from a chat with a coding agent. The agent asks the questions, gives the help, runs every command and records what happened. You write the code.
+A lesson is run from a chat with a tutor, a coding agent that follows [`tutor.md`](tutor.md). The tutor asks the questions, gives the help, runs every command and records what happened. You write the code.
 
 ## What you keep open
 
-Two things, side by side:
+One tab with three panes:
 
-- **The editor,** on the kernel file.
-- **The tests pane.** It reruns the tests every time you save, and shows one line per function and the first failing check. If a loop in your code never ends, it says so after 30 seconds.
+- **The editor,** on the kernel file, on the left.
+- **The tests pane,** top right. It reruns the tests every time you save, and shows one line per function and the first failing check. If a loop in your code never ends, it says so after 30 seconds.
+- **The tutor,** bottom right: the chat. It can read the repo and run the lesson commands, and it has no tools that edit files.
 
-With Rex, the agent sets both up with `uv run python scripts/rex_lesson.py stage0`. Without Rex, open the kernel file in any editor and run `uv run python -m lessons watch stage0` in a terminal beside it.
+With Rex, an agent sets all three up with `uv run python scripts/rex_lesson.py stage2 --tutor`. Without Rex, open the kernel file in any editor, run `uv run python -m lessons watch stage2` in a terminal beside it, and start the tutor with `scripts/tutor.sh stage2` in another.
 
 On editors: micro is a plain terminal editor with no AI features (Ctrl-S saves, Ctrl-Q quits, Ctrl-Z undoes). If you use Cursor, the file `.cursorignore` tells it to keep its AI features out of `kernels/` and `learning/`. Check once that no grey suggestions appear in the kernel file.
 
@@ -28,7 +29,7 @@ On editors: micro is a plain terminal editor with no AI features (Ctrl-S saves, 
 
 The help is Socratic by default: questions that let you find the next step. When what blocks you is a forgotten fact or a piece of syntax, the agent says it plainly. It never writes the kernel's code.
 
-## Commands the agent runs
+## Commands the tutor runs
 
 ```
 uv run python -m lessons start stage0     # creates the kernel file with its function headers
