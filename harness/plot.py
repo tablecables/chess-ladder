@@ -42,12 +42,13 @@ def interval_text(rating: float, low: float | None, high: float | None) -> str:
 
 
 def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "",
-                  published: dict[str, float] | None = None) -> Path:
+                  published: dict[str, float] | None = None, note: str = "") -> Path:
     """Draw the chart and save it as a PNG.
 
     `ratings` holds one dict per player with `player`, `rating`, `low` and
     `high`. `low` and `high` are None for the anchor, and infinite where that
-    side of the interval could not be measured.
+    side of the interval could not be measured. `note` is a warning the reader
+    needs with the chart, printed under it.
     """
     published = {p: v for p, v in (published or {}).items() if any(r["player"] == p for r in ratings)}
     rows = sorted(ratings, key=lambda r: r["rating"])            # weakest at the bottom
@@ -59,7 +60,8 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
     pad = max(40.0, 0.08 * span)
     x_min, x_max = min(finite) - pad, max(finite) + pad
 
-    fig, ax = plt.subplots(figsize=(8.6, 1.9 + 0.46 * len(rows)), dpi=200)
+    extra = 0.22 if note else 0.0                                # room for the note, in inches
+    fig, ax = plt.subplots(figsize=(8.6, 1.9 + extra + 0.46 * len(rows)), dpi=200)
     fig.patch.set_facecolor(SURFACE)
     ax.set_facecolor(SURFACE)
 
@@ -100,18 +102,21 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
     ax.text(1.115, len(rows) - 0.35, "95% interval", transform=ax.get_yaxis_transform(), ha="left", va="bottom",
             color=MUTED, fontsize=8)
 
-    fig.subplots_adjust(left=0.2, right=0.74, top=1 - 0.95 / fig.get_figheight(), bottom=1.0 / fig.get_figheight())
+    fig.subplots_adjust(left=0.2, right=0.74, top=1 - 0.95 / fig.get_figheight(),
+                        bottom=(1.0 + extra) / fig.get_figheight())
     fig.text(0.02, 1 - 0.28 / fig.get_figheight(), title, color=TEXT, fontsize=13, fontweight="bold", va="top")
     if subtitle:
         fig.text(0.02, 1 - 0.58 / fig.get_figheight(), subtitle, color=MUTED, fontsize=9, va="top")
     fig.text(0.02, 0.12 / fig.get_figheight(), CAVEAT, color=MUTED, fontsize=8, va="bottom")
+    if note:
+        fig.text(0.02, 0.33 / fig.get_figheight(), note, color=TEXT, fontsize=8, va="bottom")
 
     keys = [Line2D([0], [0], color=SERIES, linewidth=2, marker="o", markersize=8, markerfacecolor=SERIES,
                    markeredgecolor=SURFACE, markeredgewidth=1.5, label="Harness rating, with 95% interval")]
     if published:
         keys.append(Line2D([0], [0], linestyle="none", marker="D", markersize=7, markerfacecolor=SURFACE,
                            markeredgecolor=CONTEXT, markeredgewidth=1.6, label="Published rating, for comparison"))
-        fig.legend(handles=keys, loc="lower right", bbox_to_anchor=(0.985, 0.36 / fig.get_figheight()),
+        fig.legend(handles=keys, loc="lower right", bbox_to_anchor=(0.985, (0.36 + extra) / fig.get_figheight()),
                    ncol=2, frameon=False, fontsize=8.5, labelcolor=TEXT, handletextpad=0.5, columnspacing=1.6)
 
     path = Path(path)

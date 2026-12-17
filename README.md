@@ -13,12 +13,13 @@ The plan is in [SPEC.md](SPEC.md), the working queue is in [TODO.md](TODO.md), a
 | `nets/` | Models, training, the searchless and tree-search players |
 | `kernels/` | Small hand-written reference implementations and their tests |
 | `lessons/` | One lesson per kernel: the contract, hand case, hints and learn note |
-| `anchors/` | The weak anchor players: random and greedy-capture |
+| `anchors/` | The weak anchor players: random, greedy-capture and one-ply |
 | `rungs/` | One named config per rated player |
 | `matches/` | One file per match: who plays, how many openings, which rules |
 | `results/` | Ratings and charts per run |
 | `scripts/` | Tool setup and the publishing guard |
 | `docs/adr/` | Short records of the decisions that were real trade-offs |
+| `docs/index.html` | The results page, generated from the pool's latest run |
 | `viewer/` | Terminal and web game viewers |
 | `learning/` | Tutor session state per stage |
 | `data/` | Download and preprocessing scripts (data itself is not in git) |
@@ -41,11 +42,13 @@ git config core.hooksPath .githooks
 
 ```
 uv run python -m harness.run matches/pipeline-check.toml       # play, fit, chart and record one match
+uv run python -m harness.run matches/stage0-pool.toml --page   # the whole pool, about three hours, and the results page
+uv run python -m harness.run matches/stage0-pool.toml --resume <run id>    # pick up a run that was cut short
 uv run python -m viewer.replay runs/<run id>/games.pgn         # list the games of a run
 uv run python -m viewer.replay runs/<run id>/games.pgn 1       # step through game 1 in the terminal
 ```
 
-A run smoke-tests every player, plays the games with fastchess, fits the ratings, and writes `results/<run id>/ratings.json` and `ratings.png`. The fit is the project's own, tested against a hand-written reference in `kernels/` and against Ordo. The 95% intervals come from refitting resampled opening pairs.
+A run smoke-tests every player, plays the games with fastchess one pairing at a time, fits the ratings, and writes `results/<run id>/ratings.json` and `ratings.png`. The fit is the project's own, tested against a hand-written reference in `kernels/` and against Ordo. The 95% intervals come from refitting resampled opening pairs. The run also checks the fit against each pairing: it prints the score the ratings predict next to the score that happened, and marks the pairings that are further off than chance allows.
 
 ## Working through a kernel lesson
 

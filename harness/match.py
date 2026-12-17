@@ -1,11 +1,18 @@
 """Playing a match: a fixed set of players, openings and rules, run by fastchess.
 
-A match file in `matches/` says what to play. Every pair of players meets, and
-every opening is played twice by each pair, once with each colour.
+A match file in `matches/` says what to play. Every pair of players meets,
+unless the file sets `neighbours`: then the players are listed weakest first
+and each meets only the players that many places either side of it. Every
+opening is played twice by each pair that meets, once with each colour.
+
+Each pairing is its own fastchess call, played one after another, and its games
+are kept in their own file. A run that was cut short picks up at the first
+pairing that was not finished.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import shlex
 import subprocess
@@ -22,7 +29,7 @@ BOOKS = ROOT / "tools" / "books"
 MATCHES = ROOT / "matches"
 
 KEYS = {"name", "stage", "players", "openings", "book", "time_control", "max_moves", "seed",
-        "anchor", "anchor_rating", "notes"}
+        "anchor", "anchor_rating", "neighbours", "notes"}
 FINISHED = re.compile(r"^Finished game (\d+) \((.+) vs (.+)\): (\S+) \{(.*)\}")
 FORFEIT = re.compile(r"loses on time|illegal move|disconnects|stalls")
 
@@ -39,11 +46,17 @@ class Match:
     seed: int = 1               # picks the openings
     anchor: str | None = None   # the player whose rating is fixed; the first player if not given
     anchor_rating: float | None = None
+    neighbours: int | None = None   # each player meets only the players this many places either side of it
+
+    @property
+    def pairings(self) -> list[tuple[str, str]]:
+        """The pairs of players that meet, in the order they are played."""
+        reach = self.neighbours or len(self.players)
+        return [(a, b) for i, a in enumerate(self.players) for b in self.players[i + 1:i + 1 + reach]]
 
     @property
     def games(self) -> int:
-        pairs = len(self.players) * (len(self.players) - 1) // 2
-        return pairs * self.openings * 2
+        return len(self.pairings) * self.openings * 2
 
 
 def parse(text: str, name: str) -> Match:
@@ -68,7 +81,10 @@ def parse(text: str, name: str) -> Match:
     anchor = data.get("anchor")
     if anchor is not None and anchor not in players:
         raise ValueError(f"match {name}: the anchor {anchor!r} is not one of the players")
-    fields = {k: data[k] for k in ("time_control", "max_moves", "seed", "anchor_rating") if k in data}
+    neighbours = data.get("neighbours")
+    if neighbours is not None and (not isinstance(neighbours, int) or neighbours < 1):
+        raise ValueError(f"match {name}: neighbours must be a whole number of at least 1")
+    fields = {k: data[k] for k in ("time_control", "max_moves", "seed", "anchor_rating", "neighbours") if k in data}
     return Match(name=name, stage=str(data["stage"]), players=players, openings=data["openings"],
                  book=book, anchor=anchor, **fields)
 
@@ -78,11 +94,11 @@ def load(path: Path) -> Match:
     return parse(path.read_text(), path.name.removesuffix(".toml"))
 
 
-def command(match: Match, players: list[Player], out_dir: Path, concurrency: int,
+def command(match: Match, pair: list[Player], pgn: Path, concurrency: int,
             fastchess: Path = FASTCHESS, books: Path = BOOKS, root: Path = ROOT) -> list[str]:
-    """The fastchess command line for this match."""
+    """The fastchess command line for one pairing of this match, with its games written to `pgn`."""
     args = [str(fastchess)]
-    for player in players:
+    for player in pair:
         program, *rest = player.argv(root)
         args += ["-engine", f"cmd={program}", f"name={player.name}", f"dir={root}"]
         if rest:
@@ -97,7 +113,7 @@ def command(match: Match, players: list[Player], out_dir: Path, concurrency: int
              "-maxmoves", str(match.max_moves),
              "-recover", "-ratinginterval", "0",
              "-event", match.name,
-             "-pgnout", f"file={out_dir / 'games.pgn'}",
+             "-pgnout", f"file={pgn}",
              "nodes=true", "nps=true", "seldepth=true", "timeleft=true", "latency=true"]
     return args
 
@@ -109,12 +125,15 @@ class Progress:
     done: int = 0
     forfeits: int = 0
     seconds: float = 0.0
+    kept: int = 0           # games counted in `done` that an earlier start of this run played
+    pairing: str = ""       # which pairing is being played, e.g. "3/27"
 
     def line(self) -> str:
-        rate = self.done / self.seconds if self.seconds > 0 else 0.0
+        rate = (self.done - self.kept) / self.seconds if self.seconds > 0 else 0.0
         left = (self.total - self.done) / rate if rate else 0.0
         clock = f"{int(left) // 3600}:{int(left) % 3600 // 60:02d}:{int(left) % 60:02d}"
-        return (f"[{self.name}] {self.done}/{self.total} games  {rate:.2f} games/s  "
+        where = f"pairing {self.pairing}  " if self.pairing else ""
+        return (f"[{self.name}] {self.done}/{self.total} games  {where}{rate:.2f} games/s  "
                 f"{clock} left  {self.forfeits} forfeits")
 
     def take(self, line: str) -> bool:
@@ -128,32 +147,71 @@ class Progress:
         return True
 
 
+def seconds_played(out_dir: Path) -> float:
+    """The time spent playing the pairings finished so far, over every start of the run."""
+    record = out_dir / "pairings.json"
+    return sum(json.loads(record.read_text()).values()) if record.exists() else 0.0
+
+
 def play(match: Match, players: list[Player], out_dir: Path, concurrency: int,
          report: Callable[[str], None] = print, every: float = 2.0, **paths) -> Path:
     """Play the match and return the path of the game file.
 
+    The pairings are played one after another. Each one's games go to
+    `pairings/<a>-v-<b>.pgn` in `out_dir`, and `games.pgn` there is all of them
+    joined. A pairing that was finished by an earlier start of the run is not
+    played again, and one that was cut short is played again from its start.
+
     Prints a progress line at most once every `every` seconds, and writes the
-    same lines to `progress.log` in `out_dir`.
+    same lines to `progress.log`.
     """
-    out_dir.mkdir(parents=True, exist_ok=True)
-    args = command(match, players, out_dir, concurrency, **paths)
-    (out_dir / "command.txt").write_text(shlex.join(args) + "\n")
+    files = out_dir / "pairings"
+    files.mkdir(parents=True, exist_ok=True)
+    record = out_dir / "pairings.json"                      # seconds spent on each finished pairing
+    spent: dict[str, float] = json.loads(record.read_text()) if record.exists() else {}
+    by_name = {player.name: player for player in players}
+    per_pairing = match.openings * 2
     progress = Progress(match.name, match.games)
+    pairings = match.pairings
     start = last = time.monotonic()
-    with open(out_dir / "fastchess.out", "w") as raw, open(out_dir / "progress.log", "w") as log:
-        process = subprocess.Popen(args, cwd=out_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        for line in process.stdout:
-            raw.write(line)
-            if not progress.take(line):
+    with open(out_dir / "fastchess.out", "a") as raw, open(out_dir / "progress.log", "a") as log, \
+            open(out_dir / "command.txt", "a") as commands:
+        for number, (a, b) in enumerate(pairings, start=1):
+            key = f"{a}-v-{b}"
+            pgn = files / f"{key}.pgn"
+            if key in spent and pgn.exists():
+                progress.done += per_pairing
+                progress.kept += per_pairing
                 continue
-            now = time.monotonic()
-            progress.seconds = now - start
-            if now - last >= every or progress.done == progress.total:
-                last = now
-                log.write(progress.line() + "\n")
-                log.flush()
-                report(progress.line())
-        code = process.wait()
-    if code != 0:
-        raise RuntimeError(f"fastchess stopped with exit code {code}. See {out_dir / 'fastchess.out'}")
+            pgn.unlink(missing_ok=True)
+            progress.pairing = f"{number}/{len(pairings)}" if len(pairings) > 1 else ""
+            args = command(match, [by_name[a], by_name[b]], pgn, concurrency, **paths)
+            commands.write(shlex.join(args) + "\n")
+            commands.flush()
+            raw.write(f"==== {key}\n")
+            began = time.monotonic()
+            process = subprocess.Popen(args, cwd=out_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            try:
+                for line in process.stdout:
+                    raw.write(line)
+                    if not progress.take(line):
+                        continue
+                    now = time.monotonic()
+                    progress.seconds = now - start
+                    if now - last >= every or progress.done == progress.total:
+                        last = now
+                        log.write(progress.line() + "\n")
+                        log.flush()
+                        report(progress.line())
+            finally:
+                if process.poll() is None:              # we are being stopped: take fastchess down with us
+                    process.terminate()
+            code = process.wait()
+            if code != 0:
+                raise RuntimeError(f"fastchess stopped with exit code {code}. See {out_dir / 'fastchess.out'}")
+            spent[key] = round(time.monotonic() - began, 1)
+            record.write_text(json.dumps(spent, indent=1) + "\n")
+    with open(out_dir / "games.pgn", "w") as joined:
+        for a, b in pairings:
+            joined.write((files / f"{a}-v-{b}.pgn").read_text())
     return out_dir / "games.pgn"

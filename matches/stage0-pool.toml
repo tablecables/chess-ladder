@@ -1,0 +1,11 @@
+name = "stage0-pool"
+stage = "0"
+players = [
+    "random", "greedy-capture", "one-ply",
+    "mufasa-0.2.1", "blunders-0.1.0", "rustic-alpha-1", "rustic-alpha-3.0.0", "bbc-1.1", "stash-17.0",
+    "stash-19.0", "blunder-8.5.5", "weiss-1.0", "weiss-1.3", "ethereal-12.75", "stockfish-19",
+]
+neighbours = 2
+openings = 50
+anchor = "blunder-8.5.5"
+notes = "The Stage 0 pool: the three weak anchors and the twelve reference engines, listed weakest first by what we expect. Each player meets the two players either side of it, which makes 27 pairings of 100 games. Blunder 8.5.5 fixes the scale at its published rating because it sits mid-pool and its published error is among the smallest."

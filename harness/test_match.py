@@ -17,12 +17,24 @@ def test_parse_fills_in_the_defaults():
     m = match.parse(GOOD, "m")
     assert m.players == ("a", "b", "c") and m.openings == 5 and m.stage == "0"
     assert (m.book, m.time_control, m.max_moves, m.seed) == ("8moves_v3.pgn", "10+0.1", 300, 1)
-    assert m.anchor is None and m.anchor_rating is None
+    assert m.anchor is None and m.anchor_rating is None and m.neighbours is None
 
 
 def test_games_counts_every_pair_twice_per_opening():
     assert match.parse(GOOD, "m").games == 3 * 5 * 2
     assert match.parse(GOOD.replace('"a", "b", "c"', '"a", "b"'), "m").games == 10
+
+
+def test_everyone_meets_unless_the_match_names_a_reach():
+    everyone = match.parse(GOOD, "m")
+    assert everyone.pairings == [("a", "b"), ("a", "c"), ("b", "c")]
+    five = GOOD.replace('"a", "b", "c"', '"a", "b", "c", "d", "e"')
+    nearest = match.parse(five + "neighbours = 1\n", "m")
+    assert nearest.pairings == [("a", "b"), ("b", "c"), ("c", "d"), ("d", "e")]
+    two = match.parse(five + "neighbours = 2\n", "m")
+    assert two.pairings == [("a", "b"), ("a", "c"), ("b", "c"), ("b", "d"), ("c", "d"), ("c", "e"), ("d", "e")]
+    assert two.games == 7 * 5 * 2
+    assert match.parse(five + "neighbours = 9\n", "m").pairings == match.parse(five, "m").pairings
 
 
 @pytest.mark.parametrize("change, message", [
@@ -33,6 +45,7 @@ def test_games_counts_every_pair_twice_per_opening():
     (("openings = 5", 'openings = 5\nbook = "x.bin"'), "book must be"),
     (("openings = 5", 'openings = 5\nanchor = "z"'), "not one of the players"),
     (("openings = 5", "openings = 5\nrounds = 3"), "unknown keys"),
+    (("openings = 5", "openings = 5\nneighbours = 0"), "neighbours must be"),
     (('stage = "0"\n', ""), "missing 'stage'"),
 ])
 def test_bad_matches_are_rejected(change, message):
@@ -51,7 +64,8 @@ def test_command_describes_the_players_and_the_rules(tmp_path):
     m = match.parse(GOOD.replace('"a", "b", "c"', '"a", "b"') + 'seed = 7\nmax_moves = 120\n', "m")
     players = [Player("a", "reference", ("bin/a",), {"Hash": 16, "UseBook": False}),
                Player("b", "weak-anchor", ("python3", "-m", "anchors.thing"))]
-    args = match.command(m, players, tmp_path, concurrency=3, fastchess=tmp_path / "fc", books=tmp_path, root=tmp_path)
+    args = match.command(m, players, tmp_path / "out.pgn", concurrency=3, fastchess=tmp_path / "fc",
+                         books=tmp_path, root=tmp_path)
     text = " ".join(args)
     assert args[0] == str(tmp_path / "fc")
     assert f"-engine cmd=bin/a name=a dir={tmp_path} option.Hash=16 option.UseBook=false" in text
@@ -59,7 +73,7 @@ def test_command_describes_the_players_and_the_rules(tmp_path):
     assert "-each tc=10+0.1 proto=uci" in text
     assert f"file={tmp_path / '8moves_v3.pgn'} format=pgn order=random -srand 7" in text
     assert "-rounds 5 -games 2 -concurrency 3 -maxmoves 120 -recover" in text
-    assert f"-pgnout file={tmp_path / 'games.pgn'} nodes=true" in text
+    assert f"-pgnout file={tmp_path / 'out.pgn'} nodes=true" in text
     assert "-draw" not in args and "-resign" not in args      # no evaluation-based adjudication
 
 
@@ -73,6 +87,11 @@ def test_progress_counts_games_and_forfeits():
     assert (p.done, p.forfeits) == (4, 2)
     p.seconds = 8.0
     assert p.line() == "[m] 4/4 games  0.50 games/s  0:00:00 left  2 forfeits"
+
+
+def test_progress_leaves_kept_games_out_of_the_rate_and_names_the_pairing():
+    p = match.Progress("m", total=300, done=150, kept=100, seconds=100.0, pairing="2/3")
+    assert p.line() == "[m] 150/300 games  pairing 2/3  0.50 games/s  0:05:00 left  0 forfeits"
 
 
 def test_progress_estimates_the_time_left():
@@ -95,3 +114,30 @@ def test_a_real_match_between_two_random_players(tmp_path):
     assert lines and lines[-1].startswith("[tiny] 4/4 games")
     assert (tmp_path / "run" / "progress.log").read_text().splitlines() == lines
     assert (tmp_path / "run" / "command.txt").exists() and (tmp_path / "run" / "fastchess.out").exists()
+
+
+@pytest.mark.skipif(not match.FASTCHESS.exists(), reason="fastchess is not installed; run scripts/setup_tools.sh")
+def test_a_run_that_was_cut_short_plays_only_what_is_missing(tmp_path):
+    m = match.Match(name="tiny", stage="0", players=("r1", "r2", "r3"), openings=1, max_moves=40, neighbours=1)
+    cmd = (sys.executable, "-m", "anchors.random_player")
+    players = [Player(name, "weak-anchor", cmd) for name in m.players]
+    out = tmp_path / "run"
+    first = fit.read_games(match.play(m, players, out, concurrency=2, report=lambda line: None))
+    assert sorted({tuple(sorted((g.white, g.black))) for g in first}) == [("r1", "r2"), ("r2", "r3")]
+    assert len(first) == 4 == m.games and match.seconds_played(out) > 0
+
+    # Cut the second pairing short: its file is half there and it was never recorded as finished.
+    import json
+    spent = json.loads((out / "pairings.json").read_text())
+    kept_seconds = spent.pop("r2-v-r3")
+    (out / "pairings.json").write_text(json.dumps(spent))
+    (out / "pairings" / "r2-v-r3.pgn").write_text('[White "r2"]\n[Black "r3"]\n[Result "*"]\n\n*\n')
+    untouched = (out / "pairings" / "r1-v-r2.pgn").read_text()
+
+    lines = []
+    again = fit.read_games(match.play(m, players, out, concurrency=2, report=lines.append, every=0.0))
+    assert len(again) == 4
+    assert (out / "pairings" / "r1-v-r2.pgn").read_text() == untouched        # the finished pairing was kept
+    assert lines[0].startswith("[tiny] 3/4 games  pairing 2/2") and lines[-1].startswith("[tiny] 4/4 games")
+    assert (out / "command.txt").read_text().count("\n") == 3                 # two calls, then one more
+    assert set(json.loads((out / "pairings.json").read_text())) == {"r1-v-r2", "r2-v-r3"}

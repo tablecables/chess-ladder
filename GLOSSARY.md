@@ -96,8 +96,12 @@ The one measuring stick: it plays matches between players and returns ratings wi
 _Avoid_: Benchmark, test suite
 
 **Match**:
-A fixed set of players, openings and rules, played as one run. Every pair of players meets.
+A fixed set of players, openings and rules, played as one run. Every pair of players meets, unless the match says each player meets only its nearest neighbours in strength.
 _Avoid_: Tournament, gauntlet (unless only some pairs meet)
+
+**Pairing**:
+Two players who meet in a match, and the games between them.
+_Avoid_: Matchup, fixture
 
 **Opening pair**:
 The two games two players play from the same opening, one with each colour. It is the unit that intervals are resampled over.
@@ -121,6 +125,10 @@ _Avoid_: PGN (when the per-move data matters), log
 **Interval**:
 The range a rating would plausibly fall in if the match were played again, at 95%. A side can have no limit when too few results pin it down.
 _Avoid_: Error bar (for the concept), margin, plus or minus
+
+**Fit check**:
+The comparison, pairing by pairing, of the score the ratings predict with the score that happened. It shows when one rating per player does not describe a pool, which an interval cannot show.
+_Avoid_: Goodness of fit, residuals
 
 **Frontier**:
 The plot of Harness Elo against training compute, time per move and model size.

@@ -210,3 +210,59 @@ def test_fit_agrees_with_the_hand_written_kernel(seed):
 def test_a_fit_that_cannot_settle_says_so():
     with pytest.raises(RuntimeError, match="did not settle"):
         fit.fit(series("a", "b", 60, 30, 10), anchor="b", max_rounds=1)
+
+
+# ---- how well a fit matches each pairing --------------------------------------
+
+def checked(games, anchor):
+    return {(row["a"], row["b"]): row for row in fit.fit_check(games, fit.fit(games, anchor))}
+
+
+def test_a_pool_that_one_number_each_describes_passes_the_fit_check():
+    # a is 100 points above b and b is 100 above c, and all three results say so: 64%, 64% and 76%.
+    games = series("a", "b", 54, 20, 26) + series("b", "c", 54, 20, 26) + series("a", "c", 66, 20, 14)
+    rows = checked(games, "c")
+    assert not any(row["off"] for row in rows.values())
+    assert rows[("a", "c")]["predicted"] == pytest.approx(0.76, abs=0.01)
+
+
+def test_a_pool_that_goes_round_in_a_circle_fails_the_fit_check():
+    # Each player beats the next one 70 to 30, so the fit can only call them equal.
+    games = series("a", "b", 70, 0, 30) + series("b", "c", 70, 0, 30) + series("c", "a", 70, 0, 30)
+    rows = checked(games, "a")
+    assert all(row["off"] for row in rows.values())
+    assert all(row["predicted"] == pytest.approx(0.5, abs=1e-6) for row in rows.values())
+    assert rows[("a", "b")]["standard_error"] == pytest.approx(0.05)          # sqrt(0.5 * 0.5 / 100)
+
+
+def test_two_players_and_chains_always_pass_because_the_fit_matches_them_exactly():
+    pair = series("a", "b", 70, 0, 30)
+    assert [row["off"] for row in fit.fit_check(pair, fit.fit(pair, "a"))] == [False]
+    chain = pair + series("b", "c", 20, 60, 20) + series("c", "d", 5, 0, 95)
+    for row in checked(chain, "a").values():
+        assert not row["off"]
+
+
+def test_draws_make_the_fit_check_stricter():
+    # The same scores as the circle above, but nearly all from draws. A draw-heavy pairing
+    # moves less by chance, so the same miss counts for more.
+    wins = checked(series("a", "b", 60, 0, 40) + series("b", "c", 60, 0, 40) + series("c", "a", 60, 0, 40), "a")
+    draws = checked(series("a", "b", 20, 80, 0) + series("b", "c", 20, 80, 0) + series("c", "a", 20, 80, 0), "a")
+    assert draws[("a", "b")]["standard_error"] < wins[("a", "b")]["standard_error"] / 2
+
+
+def test_a_clean_sweep_that_the_ratings_nearly_predict_is_not_marked():
+    # a beats c in all 20 games. The ratings predict about 97%, and 20 straight wins are
+    # no surprise at 97%, although the sweep itself has no spread at all.
+    games = series("a", "b", 80, 10, 10) + series("b", "c", 80, 10, 10) + series("a", "c", 20, 0, 0)
+    row = checked(games, "c")[("a", "c")]
+    assert row["predicted"] > 0.95 and row["standard_error"] > 0 and not row["off"]
+
+
+def test_the_weak_anchor_match_fails_the_fit_check():
+    # The recorded result of the three weak anchors: the ratings miss all three pairings.
+    games = (series("one-ply", "greedy-capture", 18, 80, 2) + series("one-ply", "random", 99, 1, 0)
+             + series("greedy-capture", "random", 20, 80, 0))
+    rows = checked(games, "random")
+    assert all(row["off"] for row in rows.values())
+    assert rows[("greedy-capture", "one-ply")]["predicted"] == pytest.approx(0.29, abs=0.01)

@@ -9,11 +9,12 @@ from harness.players import Player
 RANDOM = (sys.executable, "-m", "anchors.random_player")
 
 
-def result_with(ratings, rated=True, problems=()):
+def result_with(ratings, rated=True, problems=(), off=False):
     return {"games": 100, "games_planned": 100, "seconds": 12.4, "forfeits": 0,
             "endings": {"adjudication": 30, "normal": 70}, "anchor": {"player": "b", "rating": 0.0},
             "pairs": [{"a": "a", "b": "b", "games": 100, "wins": 40, "draws": 50, "losses": 10, "score": 0.65,
-                       "pentanomial": [0, 5, 20, 20, 5]}],
+                       "pentanomial": [0, 5, 20, 20, 5], **({"predicted": 0.6012, "standard_error": 0.03,
+                                                              "off": off} if rated else {})}],
             "rated": rated, "problems": list(problems), "ratings": ratings}
 
 
@@ -34,16 +35,31 @@ def test_summary_shows_the_table_and_how_games_ended():
         {"player": "a", "rating": 107.5, "low": 60.2, "high": "inf", "games": 100, "points": 65.0, "score": 0.65},
         {"player": "b", "rating": 0.0, "low": None, "high": None, "games": 100, "points": 35.0, "score": 0.35}]))
     assert "100 of 100 games in 12s. Endings: 30 move cap, 70 normal. Forfeits: 0." in text
-    assert "a v b: +40 =50 -10 (65.0%), opening pairs by points 0 to 2: [0, 5, 20, 20, 5]" in text
-    rows = [line.split() for line in text.splitlines()[-3:]]
-    assert rows[0] == ["Player", "Rating", "95%", "interval", "Games", "Score"]
-    assert rows[1] == ["a", "+108", "\u221247", "/", "no", "upper", "limit", "100", "65.0%"]
-    assert rows[2] == ["b", "0", "anchor", "100", "35.0%"]
+    rows = [line.split() for line in text.splitlines()]
+    assert rows[2] == ["Player", "Rating", "95%", "interval", "Games", "Score"]
+    assert rows[3] == ["a", "+108", "\u221247", "/", "no", "upper", "limit", "100", "65.0%"]
+    assert rows[4] == ["b", "0", "anchor", "100", "35.0%"]
+    assert rows[6] == ["Pairing", "Result", "Score", "Predicted", "Miss"]
+    assert rows[7] == ["a", "v", "b", "+40", "=50", "-10", "65.0%", "60.1%", "+4.9"]
+    assert len(rows) == 8                                   # nothing is said when no pairing is off
+
+
+def test_summary_marks_pairings_the_ratings_miss():
+    text = run.summary(result_with([
+        {"player": "a", "rating": 107.5, "low": 60.2, "high": 150.0, "games": 100, "points": 65.0, "score": 0.65},
+        {"player": "b", "rating": 0.0, "low": None, "high": None, "games": 100, "points": 35.0, "score": 0.35}],
+        off=True))
+    lines = text.splitlines()
+    assert lines[-3].split()[-1] == "off"
+    assert lines[-1] == ("Fit check: 1 of 1 pairings ended further from these ratings than chance allows, "
+                         "so read them with care.")
 
 
 def test_summary_says_when_a_match_could_not_be_rated():
     text = run.summary(result_with([], rated=False, problems=["a never dropped a point."]))
     assert text.splitlines()[-1] == "NOT RATED: a never dropped a point."
+    assert ["a", "v", "b", "+40", "=50", "-10", "65.0%"] in [line.split() for line in text.splitlines()]
+    assert "Predicted" not in text
 
 
 def test_ledger_result_is_brief():
@@ -71,8 +87,12 @@ def test_a_whole_run_between_two_random_players(tmp_path):
     saved = json.loads((tmp_path / "results" / "ratings.json").read_text())
     assert saved == result
     assert (tmp_path / "runs" / "games.pgn").exists()
+    assert (tmp_path / "runs" / "pairings" / "random-a-v-random-b.pgn").exists()
     if result["rated"]:
         assert {r["player"] for r in result["ratings"]} == {"random-a", "random-b"}
+        assert {r["kind"] for r in result["ratings"]} == {"weak-anchor"}
+        assert result["pairs"][0]["predicted"] == pytest.approx(result["pairs"][0]["score"], abs=1e-3)
+        assert result["pairs"][0]["off"] is False
         assert (tmp_path / "results" / "ratings.png").stat().st_size > 10_000
     else:
         assert result["problems"] and not (tmp_path / "results" / "ratings.png").exists()
@@ -84,3 +104,19 @@ def test_a_player_that_fails_the_smoke_test_stops_the_run(tmp_path):
     with pytest.raises(run.PlayersFailed, match="ghost: did not start"):
         run.execute(m, players, "test-run", tmp_path / "runs", tmp_path / "results", concurrency=1)
     assert not (tmp_path / "runs").exists()
+
+
+def test_pairings_are_listed_strongest_first_with_the_stronger_player_named_first():
+    pairs = [{"a": "a", "b": "b", "games": 10, "wins": 2, "draws": 2, "losses": 6, "score": 0.3,
+              "pentanomial": [2, 1, 1, 1, 0], "predicted": 0.25},
+             {"a": "a", "b": "c", "games": 10, "wins": 7, "draws": 2, "losses": 1, "score": 0.8,
+              "pentanomial": [0, 0, 1, 2, 2], "predicted": 0.75},
+             {"a": "b", "b": "c", "games": 10, "wins": 9, "draws": 1, "losses": 0, "score": 0.95,
+              "pentanomial": [0, 0, 0, 1, 4], "predicted": 0.9}]
+    turned = run.strongest_first(pairs, {"a": 100.0, "b": 300.0, "c": 0.0})
+    assert [(p["a"], p["b"]) for p in turned] == [("b", "a"), ("b", "c"), ("a", "c")]
+    first = turned[0]
+    assert (first["wins"], first["draws"], first["losses"]) == (6, 2, 2)
+    assert first["score"] == pytest.approx(0.7) and first["predicted"] == pytest.approx(0.75)
+    assert first["pentanomial"] == [0, 1, 1, 1, 2]
+    assert turned[1] == pairs[2] and turned[2] == pairs[1]

@@ -34,15 +34,17 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] One-ply player, and a match between the three weak anchors, defined but not played (agent)
 - [x] One-line guess for the weak-anchors match, and the match played (both)
 - [x] One-line lesson from the weak-anchors match, recorded in the ledger (Colin)
-- [ ] Report how well a fit matches each pairing. In the weak-anchors match the fitted ratings predict 71% for one-ply against greedy-capture where the result was 58%, and the intervals do not show that. (agent)
-- [ ] Widen: all reference engines in one pool, results page (agent)
-- [ ] Full Stage 0 run on the laptop: the weak anchors and all twelve reference engines in one pool. Each engine plays its two nearest neighbours on each side, not everyone, and one fit covers all the games. (agent)
+- [x] Fit check: a rated run reports the score the ratings predict for each pairing next to the score that happened, and marks the pairings that are further off than chance allows (agent)
+- [x] Widen: a match can have each player meet only its nearest neighbours, a run that is cut short can be picked up, and a results page is generated from a run. `matches/stage0-pool.toml` holds the whole pool. (agent)
+- [ ] One-line guess for the Stage 0 pool run (Colin)
+- [ ] Full Stage 0 run on the laptop: `uv run python -m harness.run matches/stage0-pool.toml --page`. 2,700 games in 27 pairings, about three hours. If the reference engines never drop a point to the weak anchors, the pool cannot be rated as one, and it needs a bridge player first: a reference engine held to a low node count. (agent)
 - [ ] Stage 0 note in the notes vault, reviewed together (both)
-- [ ] Check the whole history, then make the repo public (both)
+- [ ] Check the whole history, then make the repo public. The history holds one stray engine profile file, added in commit `ccf70bb` and since removed. It has no private content, and can be dropped from the history at this step. (both)
 
 ## Next
 
 - Stage 1: classic engine. Rust search, Stage 1 kernel (negamax with alpha-beta), web viewer.
+- One fit across several runs, before the first ladder player is rated. A new player should play its own match against the reference engines near it and then be fitted together with the games the pool already has, not make the whole pool play again.
 - Data inventory in `data/SOURCES.md` before Stage 2.
 
 ## Later: other machines

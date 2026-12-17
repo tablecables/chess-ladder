@@ -336,3 +336,35 @@ def head_to_head(games: list[Game]) -> list[dict]:
         table.append({"a": a, "b": b, "games": len(played), "wins": tally[1.0], "draws": tally[0.5],
                       "losses": tally[0.0], "score": sum(scores) / len(scores), "pentanomial": penta})
     return table
+
+
+def fit_check(games: list[Game], ratings: dict[str, float], limit: float = 2.0) -> list[dict]:
+    """How well the ratings match the result of each pairing on its own.
+
+    A fit makes every player's expected total equal its actual total. It does
+    not promise to match any single pairing, and when the players are not
+    well described by one number each, it cannot. For each pair of players
+    this gives the score that happened, the score the ratings predict, and the
+    standard error the score would have if the prediction were right.
+
+    That standard error comes from one fact: a game's score, with average p
+    and a share d of draws, has variance p * (1 - p) - d / 4. The share of
+    draws is the one seen, capped at 2 * min(p, 1 - p), the most the prediction
+    allows. A pairing is marked `off` when its score is more than `limit`
+    standard errors from the prediction.
+
+    The check is lenient, because the ratings were fitted to these same games
+    and so already lean towards them. Where the pairings form no loop, as with
+    two players or a chain, the fit matches every pairing exactly and nothing
+    can be marked.
+    """
+    table = []
+    for row in head_to_head(games):
+        predicted = 1 / (1 + 10 ** ((ratings[row["b"]] - ratings[row["a"]]) / 400))
+        draws = min(row["draws"] / row["games"], 2 * min(predicted, 1 - predicted))
+        variance = predicted * (1 - predicted) - draws / 4
+        error = math.sqrt(max(variance, 0.0) / row["games"])
+        miss = row["score"] - predicted
+        table.append({"a": row["a"], "b": row["b"], "predicted": predicted, "standard_error": error,
+                      "off": abs(miss) > limit * error + 1e-9})
+    return table
