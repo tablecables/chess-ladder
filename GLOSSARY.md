@@ -37,7 +37,7 @@ The part of a lesson that says what the kernel's functions must do, and never ho
 _Avoid_: Spec (which means SPEC.md), instructions
 
 **Starter**:
-The file a kernel begins as: the function headers and what each must do, with every body still `pass`. It never says how.
+The file a kernel begins as: the function headers and what each must do, with every body the learner writes still `pass`. It never says how. Plumbing that is not the kernel's idea may be given complete.
 _Avoid_: Skeleton, template, scaffold
 
 **Toolbox**:

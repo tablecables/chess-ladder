@@ -430,3 +430,33 @@ def test_a_rewrite_can_be_waived_with_a_reason_and_the_gate_then_counts_as_passe
     before = kernel.read_text()
     assert lesson.run("rewrite", "demo") == 1 and "was waived" in lesson.text()
     assert kernel.read_text() == before
+
+
+def test_the_stage2_lesson_is_complete():
+    content = core.load("stage2")
+    assert (core.ROOT / content["tests"]).exists()
+    assert (core.LESSONS / "stage2" / "toolbox.md").exists()
+    assert len(content["hand"]) == 6 and content["learn"].strip()
+    assert list(content["hints"]) == ["win_chance", "loss", "numeric_gradient", "gradient_step", "gradient"]
+    for function, levels in content["hints"].items():
+        assert len(levels) == 4, function
+        for early in levels[:3]:
+            assert not any(code in early for code in ("def ", "return ", "**", "import ", "lambda", " = ", "):")), (function, early)
+    for question in content["hand"]:
+        assert core.answer_is_right(question, question["answer"])
+        assert not core.answer_is_right(question, "12345")
+    groups = core.test_groups(content)
+    assert set(groups.values()) == set(content["hints"])
+
+
+def test_the_stage2_starter_gives_the_plumbing_and_leaves_the_idea_to_write():
+    import importlib.util
+    path = core.LESSONS / "stage2" / "starter.py"
+    spec = importlib.util.spec_from_file_location("stage2_starter", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for name in core.load("stage2")["hints"]:
+        assert core.is_stub(getattr(module, name)), name
+    assert not core.is_stub(module.evaluate)                    # the helper is given, complete
+    assert module.evaluate([1.0, 3.0], [2, -1]) == -1.0 and module.SCALE == 4.0
+    assert path.read_text().count("return ") == 1               # only the helper says how

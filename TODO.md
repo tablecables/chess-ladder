@@ -43,7 +43,8 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 
 ## Next
 
-- Stage 2 lesson, the first ML kernel: the Texel loss and one gradient step. Tests, starter, toolbox, hand case, hints and learn note. It needs no engine, so it can be ready before Stage 1 is built. (agent, then Colin)
+- [x] Stage 2 lesson, the first ML kernel: the Texel loss and one gradient step. Tests, starter, toolbox, hand case, hints and learn note are written. (agent)
+- [ ] Stage 2 kernel: `win_chance`, `loss`, `numeric_gradient` and `gradient_step`, then `gradient` as part two. The agent starts it with `uv run python -m lessons start stage2` and `scripts/rex_lesson.py stage2`. (Colin)
 - Stage 1: classic engine. Rust search checked against a plain, slow search in the tests, web viewer. No kernel. (agent)
 - The progress line's time left is wrong in a pool that mixes fast and slow pairings, because it uses the average rate so far. Base it on the pairings still to play. (agent)
 - One fit across several runs, before the first ladder player is rated. A new player should play its own match against the reference engines near it and then be fitted together with the games the pool already has, not make the whole pool play again.

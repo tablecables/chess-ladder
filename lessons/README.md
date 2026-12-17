@@ -17,8 +17,8 @@ On editors: micro is a plain terminal editor with no AI features (Ctrl-S saves, 
 
 ## How a lesson goes
 
-1. **Toolbox.** The few pieces of Python the kernel needs, shown on unrelated examples.
-2. **Contract.** The kernel file starts with the function headers and what each must do. Every body is `pass`.
+1. **Toolbox.** The few pieces of Python the kernel needs, shown on unrelated examples. It is also kept in the lesson's `toolbox.md`, to look back at.
+2. **Contract.** The kernel file starts with the function headers and what each must do. Every body you write is `pass`. Plumbing that is not the kernel's idea is given complete.
 3. **Hand case.** A few small questions, asked in chat one at a time, before any code. The tests stay closed until they are answered.
 4. **Attempt.** Write a plan in your own words, then one function at a time. Ask for help in chat whenever you want it.
 5. **Learn note.** A short explanation with a worked example, once the tests pass or when you ask for it.
@@ -45,3 +45,4 @@ Everything is logged in `learning/<stage>.jsonl`.
 ## Lessons
 
 - [Stage 0: the Elo expected score and a rating fit](stage0/README.md)
+- [Stage 2: the Texel loss and one gradient step](stage2/README.md), the first machine-learning kernel

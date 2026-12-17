@@ -47,7 +47,7 @@ Each kernel comes with a lesson in `lessons/<stage>/`. The research behind the f
 A lesson is run from the chat. The learner keeps two things open, the editor and a tests pane that reruns on every save. The agent runs every command and reports the result.
 
 1. **Toolbox:** the few pieces of Python the kernel needs, shown in chat on unrelated examples before the attempt.
-2. **Contract:** the kernel file starts as a starter: the function headers, with what each must do in its docstring, and every body still `pass`. It never says how.
+2. **Contract:** the kernel file starts as a starter: the function headers, with what each must do in its docstring, and every body the learner writes still `pass`. It never says how. Plumbing that is not the kernel's idea is given complete.
 3. **Hand case:** a few small cases, asked in chat one at a time and answered before any code. The agent records each answer. The kernel tests stay closed until then.
 4. **Attempt:** a plan in the learner's own words, then one function at a time against the tests.
 5. **Learn note:** a short explanation with a worked example, shown in chat once the tests pass, or earlier if asked for.
