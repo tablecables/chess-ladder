@@ -11,4 +11,4 @@ This changes parts of decision 7. Attempt before explanation stays, and so does 
 
 ## Consequences
 
-Help is cheaper to get than decision 7 intended, so the safeguard is the agent's own discipline: Socratic by default, plain only for forgotten facts and syntax, never the code. Python syntax turned out to block more than the algorithm did, so each lesson now opens with a toolbox of the syntax it needs, and the syntax that mattered goes onto flashcards. Whether a kernel must be written again some days later is still undecided.
+Help is cheaper to get than decision 7 intended, so the safeguard is the agent's own discipline: Socratic by default, plain only for forgotten facts and syntax, never the code. Python syntax turned out to block more than the algorithm did, so each lesson now opens with a toolbox of the syntax it needs, and the syntax that mattered goes onto flashcards. The later rewrite from decision 7 is kept as the one check on what was retained, and the agent resets the file for it. Flashcards are capped at four per stage, after a first draft of sixteen proved far too many to keep up.

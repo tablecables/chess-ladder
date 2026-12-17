@@ -22,7 +22,7 @@ _Avoid_: Side quest, tangent
 The final stage, where the remaining budget goes into the single best method.
 
 **Learning gate**:
-A condition on the learner, not the code, that a stage must meet to count: its hand-written kernel passes its tests.
+A condition on the learner, not the code, that a stage must meet to count: its hand-written kernel passes its tests, and passes again after a rewrite.
 
 **Kernel**:
 A short, hand-written reference implementation of a stage's core idea, which the agent-written code must agree with.

@@ -23,7 +23,8 @@ On editors: micro is a plain terminal editor with no AI features (Ctrl-S saves, 
 4. **Attempt.** Write a plan in your own words, then one function at a time. Ask for help in chat whenever you want it.
 5. **Learn note.** A short explanation with a worked example, once the tests pass or when you ask for it.
 6. **Compare.** The agent writes its own version only now. Read it against yours.
-7. **Flashcards.** The facts and syntax that mattered, drafted from the lesson and added to Anki once you approve them.
+7. **Flashcards.** At most four per stage, for the facts you would otherwise have to work out again.
+8. **Rewrite.** Two or more days later, the function bodies go back to `pass` and you write them again from memory. The kernel counts only after that.
 
 The help is Socratic by default: questions that let you find the next step. When what blocks you is a forgotten fact or a piece of syntax, the agent says it plainly. It never writes the kernel's code.
 

@@ -16,7 +16,7 @@
 - Give each method a bounded first experiment.
 - One living ledger: config, guess, machine alias, commit, CPU/GPU hours, result, lesson. The source of truth is `ledger.jsonl`, an append-only event log written by the harness. `LEDGER.md` is generated from it and never edited by hand.
 - One working queue (`TODO.md`): current steps, what is next, and an inbox for ideas.
-- **A stage counts when its learning gate passes:** the stage's kernel is hand-written and its tests pass. Whether the kernel must also be written again from its bare headers some days later is still to be decided.
+- **A stage counts when its learning gate passes:** the stage's kernel is hand-written, its tests pass, and its function bodies have been written again from the bare headers at least two days later. The agent resets the file when that time comes.
 - **Tutoring happens in the chat, while the kernel is being written.** There is no separate tutor session and no written explanation to hand in.
 - **Guesses are a habit, not a gate.** Before a run, write a one-line guess with a range in the ledger. "No prior" is a valid entry. Don't spend time on it.
 - **Every long run is watchable:** it prints a compact progress line (step or games done, current metric, rate, time left) and writes the same to its run folder.
@@ -50,7 +50,8 @@ A lesson is run from the chat. The learner keeps two things open, the editor and
 4. **Attempt:** a plan in the learner's own words, then one function at a time against the tests.
 5. **Learn note:** a short explanation with a worked example, shown in chat once the tests pass, or earlier if asked for.
 6. **Compare** with the agent-written counterpart, which is written only after the kernel passes.
-7. **Flashcards:** the facts and the syntax that mattered, drafted by the agent from the lesson's key moments and added to Anki once approved.
+7. **Flashcards:** at most four per stage, for the facts that would otherwise have to be worked out again. The agent drafts them from the lesson's key moments, and they go into Anki once approved.
+8. **Rewrite:** two or more days after the tests first pass, the function bodies go back to `pass` and are written again from memory. This is the one check on what was kept.
 
 - **Help comes in chat and follows four levels:** which behaviour fails, the name of the idea, the steps in words, then a worked case on other numbers. It is Socratic by default. When the block is a forgotten fact or a piece of syntax, the agent says it plainly, and shows syntax on an unrelated example. The agent records the help it gives with `lessons help`.
 - **Agents never write kernel code,** in chat or in a file.

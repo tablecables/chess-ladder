@@ -43,4 +43,5 @@ Example: `performance_rating([1500], 0.75)` is about 1691.
 
 1. **Learn note.** Read the short explanation against your own code.
 2. **Compare.** Only now does an agent write the harness's own fit. Read it against yours and note the differences.
-3. **Flashcards.** Cards for the facts and the syntax that mattered, not for the code.
+3. **Flashcards.** At most four, for the facts and not the code.
+4. **Rewrite,** two or more days later: the bodies go back to `pass` and you write them again from memory.
