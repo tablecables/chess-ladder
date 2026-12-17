@@ -1,0 +1,107 @@
+{
+ "run_id": "20261217-154753-weak-anchors",
+ "match": "weak-anchors",
+ "stage": "0",
+ "commit": "69fb2fd",
+ "machine": "laptop",
+ "concurrency": 8,
+ "started": "2026-12-17T20:47:53Z",
+ "seconds": 9.4,
+ "time_control": "10+0.1",
+ "max_moves": 300,
+ "book": "8moves_v3.pgn",
+ "seed": 1,
+ "openings": 50,
+ "games": 300,
+ "games_planned": 300,
+ "endings": {
+  "adjudication": 2,
+  "normal": 298
+ },
+ "forfeits": 0,
+ "anchor": {
+  "player": "random",
+  "rating": 0.0
+ },
+ "pairs": [
+  {
+   "a": "greedy-capture",
+   "b": "one-ply",
+   "games": 100,
+   "wins": 2,
+   "draws": 80,
+   "losses": 18,
+   "score": 0.42,
+   "pentanomial": [
+    3,
+    12,
+    33,
+    2,
+    0
+   ]
+  },
+  {
+   "a": "greedy-capture",
+   "b": "random",
+   "games": 100,
+   "wins": 20,
+   "draws": 80,
+   "losses": 0,
+   "score": 0.6,
+   "pentanomial": [
+    0,
+    0,
+    30,
+    20,
+    0
+   ]
+  },
+  {
+   "a": "one-ply",
+   "b": "random",
+   "games": 100,
+   "wins": 99,
+   "draws": 1,
+   "losses": 0,
+   "score": 0.995,
+   "pentanomial": [
+    0,
+    0,
+    0,
+    1,
+    49
+   ]
+  }
+ ],
+ "rated": true,
+ "problems": [],
+ "ratings": [
+  {
+   "player": "one-ply",
+   "rating": 325.3018598659953,
+   "low": 303.94340454182856,
+   "high": 350.15852331066856,
+   "games": 200,
+   "points": 157.5,
+   "score": 0.7875
+  },
+  {
+   "player": "greedy-capture",
+   "rating": 171.2378361949692,
+   "low": 145.23582663819525,
+   "high": 196.59811362195887,
+   "games": 200,
+   "points": 102.0,
+   "score": 0.51
+  },
+  {
+   "player": "random",
+   "rating": 0.0,
+   "low": null,
+   "high": null,
+   "games": 200,
+   "points": 40.5,
+   "score": 0.2025
+  }
+ ]
+}

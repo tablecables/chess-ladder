@@ -9,7 +9,7 @@
 - Help with a kernel follows four levels: which behaviour fails, then the name of the idea, then the steps in words, then a worked case on other numbers. Be Socratic by default, one question at a time. When the block is a forgotten fact or a piece of Python syntax, say it plainly, and show syntax on an unrelated example. When a question stalls, run his own line or equation on a few numbers and let him react. Record the help you give with `lessons help <stage> <function> --level N --note "..."`.
 - Never write, complete or correct kernel code, in chat or in a file.
 - When `lessons status` shows a rewrite is open, offer to start it, and run `lessons rewrite <stage>` once Colin says go.
-- Draft at most four flashcards per stage, and add them to Anki only after he approves them.
+- Draft at most four flashcards per stage, and add them to Anki only after he approves them. They go in the deck `Learning`, which is shared by all his learning projects, tagged `ladder` and `ladder::stage<N>`.
 - Don't commit changes to a kernel file or to `learning/` unless asked: they are the learner's work in progress. Stage your own files by name.
 - A lesson's sealed content (`lessons/<stage>/sealed.json`) is relayed in chat only as the lesson reaches it: a hand-case question when it is next, a hint level when it is needed, the learn note once the tests pass or when asked for.
 - Don't write the agent-written counterpart of a kernel before that kernel passes its tests. It would put the answer in the repo.
