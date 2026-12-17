@@ -166,8 +166,6 @@ def test_a_lopsided_result_still_converges():
 def test_the_kernel_agrees_with_the_harness_fit():
     fit_ratings = kernel("fit_ratings")
     from harness import fit
-    if not fit.ORDO.exists():
-        pytest.skip("Ordo is not installed; run scripts/setup_tools.sh")
     results = series("a", "b", 60, 20, 20) + series("b", "c", 50, 30, 20) + series("a", "c", 25, 3, 2) \
         + series("c", "d", 30, 30, 20) + series("b", "d", 22, 5, 3)
     games = [fit.Game(a, b, score) for a, b, score in results]

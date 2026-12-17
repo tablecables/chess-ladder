@@ -77,7 +77,6 @@ def test_rate_refuses_what_it_cannot_measure():
     assert err.value.problems == fit.problems(series("a", "b", 10, 0, 0))
 
 
-@needs_ordo
 @pytest.mark.parametrize("wins, draws, losses", [(60, 30, 10), (50, 0, 50), (10, 80, 10), (1, 0, 99)])
 def test_two_players_match_the_elo_formula(wins, draws, losses):
     total = wins + draws + losses
@@ -89,14 +88,12 @@ def test_two_players_match_the_elo_formula(wins, draws, losses):
     assert ratings["a"].games == total and ratings["a"].points == pytest.approx(score * total)
 
 
-@needs_ordo
 def test_draws_count_as_half_a_win_and_half_a_loss():
     with_draws = by_name(fit.rate(series("a", "b", 20, 40, 0), anchor="b", resamples=0))
     without = by_name(fit.rate(series("a", "b", 40, 0, 20), anchor="b", resamples=0))
     assert with_draws["a"].rating == pytest.approx(without["a"].rating, abs=0.02)
 
 
-@needs_ordo
 def test_three_players_satisfy_expected_equals_actual():
     games = series("a", "b", 60, 20, 20) + series("b", "c", 50, 30, 20) + series("a", "c", 25, 3, 2)
     ratings = by_name(fit.rate(games, anchor="c", resamples=0))
@@ -109,7 +106,6 @@ def test_three_players_satisfy_expected_equals_actual():
         assert expected == pytest.approx(ratings[name].points, abs=0.05)
 
 
-@needs_ordo
 def test_the_anchor_sets_the_scale_and_gets_no_error_bar():
     games = series("a", "b", 60, 30, 10)
     at_zero = by_name(fit.rate(games, anchor="b", resamples=100))
@@ -120,28 +116,24 @@ def test_the_anchor_sets_the_scale_and_gets_no_error_bar():
     assert at_zero["a"].low < at_zero["a"].rating < at_zero["a"].high
 
 
-@needs_ordo
 def test_more_games_give_a_tighter_interval():
     few = by_name(fit.rate(series("a", "b", 24, 12, 4), anchor="b", resamples=300))["a"]
     many = by_name(fit.rate(series("a", "b", 240, 120, 40), anchor="b", resamples=300))["a"]
     assert (many.high - many.low) < (few.high - few.low) / 2
 
 
-@needs_ordo
 def test_the_same_seed_gives_the_same_interval():
     games = series("a", "b", 24, 12, 4)
     first, second = (by_name(fit.rate(games, anchor="b", resamples=100, seed=3))["a"] for _ in range(2))
     assert (first.low, first.high) == (second.low, second.high)
 
 
-@needs_ordo
 def test_a_gap_that_rests_on_one_draw_has_no_upper_limit():
     # a wins 49 games and draws one. Many resamples miss that one draw, and then a's rating has no ceiling.
     rating = by_name(fit.rate(series("a", "b", 49, 1, 0), anchor="b", resamples=200))["a"]
     assert rating.high == math.inf and math.isfinite(rating.low) and rating.low > 0
 
 
-@needs_ordo
 def test_pairing_is_respected_when_resampling():
     # Every opening is won once by each side, so every opening pair is worth exactly 1 point each.
     # Resampling whole pairs can never move the score off 50%, so the interval has no width.
@@ -160,3 +152,61 @@ def test_head_to_head_counts_games_and_opening_pairs():
     assert (row["wins"], row["draws"], row["losses"]) == (3, 1, 1)
     assert row["score"] == pytest.approx(0.7)
     assert row["pentanomial"] == [0, 1, 0, 0, 1]
+
+
+# ---- our fit against two independent ones ------------------------------------
+
+def random_pool(seed):
+    """Results between three to six players, with every pair of neighbours linked by a draw."""
+    import random
+    rng = random.Random(seed)
+    players = list("abcdef")[:rng.randint(3, 6)]
+    games = []
+    for i, a in enumerate(players):
+        for b in players[i + 1:]:
+            if b == players[i + 1] or rng.random() < 0.5:
+                games += series(a, b, rng.randint(0, 12), rng.randint(1, 6), rng.randint(0, 12))
+    return players, games
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_fit_makes_every_expected_total_equal_the_actual_total(seed):
+    players, games = random_pool(seed)
+    ratings = fit.fit(games, anchor=players[0], anchor_rating=1500)
+    assert ratings[players[0]] == 1500
+    for name in players:
+        actual = sum(g.score if g.white == name else 1 - g.score for g in games if name in (g.white, g.black))
+        expected = sum(1 / (1 + 10 ** ((ratings[g.black if g.white == name else g.white] - ratings[name]) / 400))
+                       for g in games if name in (g.white, g.black))
+        assert expected == pytest.approx(actual, abs=1e-6)
+
+
+@needs_ordo
+@pytest.mark.parametrize("seed", range(4))
+def test_fit_agrees_with_ordo(seed):
+    players, games = random_pool(seed)
+    ours, theirs = fit.fit(games, players[0]), fit.ordo_fit(games, players[0])
+    for name in players:
+        assert ours[name] == pytest.approx(theirs[name], abs=0.01)
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_fit_agrees_with_the_hand_written_kernel(seed):
+    import importlib
+    import importlib.util
+    from lessons import core as lesson
+    if importlib.util.find_spec("kernels.stage0_elo") is None:
+        pytest.skip("the Stage 0 kernel does not exist")
+    kernel = importlib.import_module("kernels.stage0_elo")
+    if lesson.is_stub(kernel.fit_ratings) or lesson.is_stub(kernel.expected_score):
+        pytest.skip("the Stage 0 kernel is being rewritten")
+    players, games = random_pool(seed)
+    ours = fit.fit(games, players[0], anchor_rating=1000)
+    theirs = kernel.fit_ratings([(g.white, g.black, g.score) for g in games], players[0], 1000)
+    for name in players:
+        assert ours[name] == pytest.approx(theirs[name], abs=0.1)
+
+
+def test_a_fit_that_cannot_settle_says_so():
+    with pytest.raises(RuntimeError, match="did not settle"):
+        fit.fit(series("a", "b", 60, 30, 10), anchor="b", max_rounds=1)

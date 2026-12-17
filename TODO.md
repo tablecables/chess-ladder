@@ -26,7 +26,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Stage 0 hand case (Colin)
 - [x] Stage 0 kernel: `expected_score`, `fit_ratings` and `performance_rating` pass all 31 checks (Colin)
 - [x] Lessons run from the chat: questions, help and commands all go through the agent, with two panes open (agent)
-- [ ] Replace Ordo in the harness with our own rating fit in Python, which must agree with the kernel. Keep Ordo as a cross-check in tests. (agent)
+- [x] Replace Ordo in the harness with our own rating fit in Python, tested against the kernel and against Ordo (agent)
 - [ ] Compare the kernel with that fit, in chat (both)
 - [ ] Stage 0 flashcards: four at most, approved and then added to Anki (both)
 - [ ] Rewrite the Stage 0 kernel from its bare headers, on or after 2026-12-19 20:25 UTC. The agent resets the file. (Colin)

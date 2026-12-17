@@ -56,8 +56,7 @@ def test_ledger_result_is_brief():
     assert run.ledger_result(unrated) == {"games": 100, "forfeits": 0, "not_rated": ["x"]}
 
 
-@pytest.mark.skipif(not (match.FASTCHESS.exists() and run.fit.ORDO.exists()),
-                    reason="fastchess and Ordo are not installed; run scripts/setup_tools.sh")
+@pytest.mark.skipif(not match.FASTCHESS.exists(), reason="fastchess is not installed; run scripts/setup_tools.sh")
 def test_a_whole_run_between_two_random_players(tmp_path):
     m = match.Match(name="tiny", stage="0", players=("random-a", "random-b"), openings=3, max_moves=60)
     players = [Player("random-a", "weak-anchor", RANDOM), Player("random-b", "weak-anchor", RANDOM)]

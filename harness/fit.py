@@ -6,10 +6,12 @@ half a loss, and White gets no advantage, because every opening is played once
 with each colour. The ratings are the ones that make every player's expected
 score equal its actual score, which is the maximum-likelihood fit.
 
-Ordo does the fitting. This module decides first whether the results can be
-rated at all, and refuses when they cannot. The error bars come from refitting
-many resampled copies of the results, where the unit that gets resampled is an
-opening pair: the two games two players played from the same opening.
+The fit is our own (`fit`). It is checked in the tests against the hand-written
+Stage 0 kernel and against Ordo, an outside rating tool. This module decides
+first whether the results can be rated at all, and refuses when they cannot.
+The intervals come from refitting many resampled copies of the results, where
+the unit that gets resampled is an opening pair: the two games two players
+played from the same opening.
 """
 
 from __future__ import annotations
@@ -21,13 +23,12 @@ import re
 import subprocess
 import tempfile
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
 from harness.players import ROOT
 
-ORDO = ROOT / "tools" / "bin" / "ordo"
+ORDO = ROOT / "tools" / "bin" / "ordo"    # used only to cross-check our own fit in the tests
 # Ordo's own default scale is slightly off the standard Elo curve (it puts a 76%
 # score at 202 points). This value puts it at 400 * log10(0.76 / 0.24), which
 # makes Ordo reproduce the standard curve exactly.
@@ -176,27 +177,62 @@ def _reachable(start: str, edges: dict[str, set[str]]) -> set[str]:
     return seen
 
 
-def _ordo(games: list[Game], anchor: str, anchor_rating: float, ordo: Path, workdir: Path, tag: str) -> list[dict]:
-    """One plain Ordo fit. The games must be rateable."""
+def fit(games: list[Game], anchor: str, anchor_rating: float = 0.0,
+        tolerance: float = 1e-9, max_rounds: int = 10_000) -> dict[str, float]:
+    """Maximum-likelihood ratings for results that can be rated, with the anchor fixed at `anchor_rating`.
+
+    The games are first added up per pair of players, since only the totals
+    matter. Then, round after round and one player at a time, the player's
+    rating is moved to where its expected total would match its actual total if
+    the curve were a straight line at that point (a Newton step). The stretch
+    of curve is short, so a few rounds settle it. It stops when every player's
+    expected total is within `tolerance` points of its actual total.
+    """
+    played: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))     # games against each opponent
+    points: dict[str, float] = defaultdict(float)                                 # actual total
+    for g in games:
+        played[g.white][g.black] += 1
+        played[g.black][g.white] += 1
+        points[g.white] += g.score
+        points[g.black] += 1 - g.score
+    ratings = {player: 0.0 for player in played}
+    slope = math.log(10) / 400              # an expected score e changes by slope * e * (1 - e) per rating point
+    for _ in range(max_rounds):
+        worst = 0.0
+        for player, opponents in played.items():
+            expected = curvature = 0.0
+            for opponent, count in opponents.items():
+                e = 1 / (1 + 10 ** ((ratings[opponent] - ratings[player]) / 400))
+                expected += count * e
+                curvature += count * e * (1 - e) * slope
+            miss = points[player] - expected
+            worst = max(worst, abs(miss))
+            ratings[player] += max(-400.0, min(400.0, miss / curvature))
+        if worst < tolerance:
+            shift = anchor_rating - ratings[anchor]
+            return {player: rating + shift for player, rating in ratings.items()}
+    raise RuntimeError(f"the rating fit did not settle in {max_rounds} rounds")
+
+
+def ordo_fit(games: list[Game], anchor: str, anchor_rating: float = 0.0, ordo: Path = ORDO) -> dict[str, float]:
+    """The same fit done by Ordo, an outside rating tool. Used to cross-check `fit` in the tests."""
     results = {1.0: "1-0", 0.0: "0-1", 0.5: "1/2-1/2"}
-    pgn, out = workdir / f"{tag}.pgn", workdir / f"{tag}.csv"
-    with open(pgn, "w") as f:
-        for g in games:
-            r = results[g.score]
-            f.write(f'[White "{g.white}"]\n[Black "{g.black}"]\n[Result "{r}"]\n\n{r}\n\n')
-    command = [str(ordo), "-q", "-p", str(pgn), "-c", str(out), "-A", anchor, "-a", str(anchor_rating),
-               "-z", repr(ORDO_SCALE), "-N", "2"]
-    done = subprocess.run(command, capture_output=True, text=True, timeout=120)
-    if done.returncode != 0 or not out.exists():
-        raise RuntimeError(f"ordo failed: {done.stdout[-400:]} {done.stderr[-400:]}")
-    with open(out, newline="") as f:
-        rows = list(csv.DictReader(f))
-    pgn.unlink()
-    out.unlink()
-    return rows
+    with tempfile.TemporaryDirectory() as tmp:
+        pgn, out = Path(tmp) / "games.pgn", Path(tmp) / "ratings.csv"
+        with open(pgn, "w") as f:
+            for g in games:
+                r = results[g.score]
+                f.write(f'[White "{g.white}"]\n[Black "{g.black}"]\n[Result "{r}"]\n\n{r}\n\n')
+        command = [str(ordo), "-q", "-p", str(pgn), "-c", str(out), "-A", anchor, "-a", str(anchor_rating),
+                   "-z", repr(ORDO_SCALE), "-N", "4"]
+        done = subprocess.run(command, capture_output=True, text=True, timeout=120)
+        if done.returncode != 0 or not out.exists():
+            raise RuntimeError(f"ordo failed: {done.stdout[-400:]} {done.stderr[-400:]}")
+        with open(out, newline="") as f:
+            return {row["PLAYER"]: float(row["RATING"]) for row in csv.DictReader(f)}
 
 
-def _resample_fit(games: list[Game], anchor: str, anchor_rating: float, ordo: Path, workdir: Path, tag: str):
+def _resample_fit(games: list[Game], anchor: str, anchor_rating: float) -> dict[str, float]:
     """Ratings for one resampled copy of the results.
 
     A resample can lose the few results that linked two groups. The gap to such
@@ -219,8 +255,7 @@ def _resample_fit(games: list[Game], anchor: str, anchor_rating: float, ordo: Pa
     ratings[anchor] = anchor_rating
     if len(level) > 1:
         inside = [g for g in games if g.white in level and g.black in level]
-        for row in _ordo(inside, anchor, anchor_rating, ordo, workdir, tag):
-            ratings[row["PLAYER"]] = float(row["RATING"])
+        ratings.update(fit(inside, anchor, anchor_rating))
     return ratings
 
 
@@ -230,7 +265,7 @@ def _percentile(values: list[float], fraction: float) -> float:
 
 
 def rate(games: list[Game], anchor: str, anchor_rating: float = 0.0, resamples: int = 1000,
-         seed: int = 0, ordo: Path = ORDO, workers: int = 8) -> list[Rating]:
+         seed: int = 0) -> list[Rating]:
     """Fit ratings for every player, with the anchor fixed at `anchor_rating`.
 
     Returns the players strongest first, each with a 95% interval from
@@ -249,33 +284,31 @@ def rate(games: list[Game], anchor: str, anchor_rating: float = 0.0, resamples: 
     for i, g in enumerate(games):
         units[tuple(sorted((g.white, g.black)))][g.round or f"single-{i}"].append(g)
     rng = random.Random(seed)
-    copies = []
+    refits = []
     for _ in range(resamples):
         copy: list[Game] = []
         for pair in sorted(units):
             pool = list(units[pair].values())
             for _ in pool:
                 copy.extend(rng.choice(pool))
-        copies.append(copy)
+        refits.append(_resample_fit(copy, anchor, anchor_rating))
 
-    with tempfile.TemporaryDirectory() as tmp:
-        workdir = Path(tmp)
-        rows = _ordo(games, anchor, anchor_rating, ordo, workdir, "fit")
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            refits = list(pool.map(
-                lambda job: _resample_fit(job[1], anchor, anchor_rating, ordo, workdir, f"r{job[0]}"),
-                enumerate(copies)))
-
+    fitted = fit(games, anchor, anchor_rating)
+    played, points = Counter(), Counter()
+    for g in games:
+        played[g.white] += 1
+        played[g.black] += 1
+        points[g.white] += g.score
+        points[g.black] += 1 - g.score
     ratings = []
-    for row in rows:
-        player = row["PLAYER"]
+    for player in names:
         low = high = None
         if player != anchor and refits:
             values = [refit[player] for refit in refits]
             low = _percentile([-math.inf if math.isnan(v) else v for v in values], 0.025)
             high = _percentile([math.inf if math.isnan(v) else v for v in values], 0.975)
-        ratings.append(Rating(player=player, rating=float(row["RATING"]), low=low, high=high,
-                              games=int(row["PLAYED"]), points=float(row["POINTS"])))
+        ratings.append(Rating(player=player, rating=fitted[player], low=low, high=high,
+                              games=played[player], points=points[player]))
     return sorted(ratings, key=lambda r: -r.rating)
 
 

@@ -45,7 +45,7 @@ uv run python -m viewer.replay runs/<run id>/games.pgn         # list the games 
 uv run python -m viewer.replay runs/<run id>/games.pgn 1       # step through game 1 in the terminal
 ```
 
-A run smoke-tests every player, plays the games with fastchess, fits ratings with Ordo, and writes `results/<run id>/ratings.json` and `ratings.png`. The 95% intervals come from refitting resampled opening pairs.
+A run smoke-tests every player, plays the games with fastchess, fits the ratings, and writes `results/<run id>/ratings.json` and `ratings.png`. The fit is the project's own, tested against a hand-written reference in `kernels/` and against Ordo. The 95% intervals come from refitting resampled opening pairs.
 
 ## Working through a kernel lesson
 
