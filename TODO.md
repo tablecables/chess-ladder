@@ -52,6 +52,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [ ] Stage 2 kernel: `win_chance`, `loss`, `numeric_gradient` and `gradient_step`, then `gradient` as part two. The lesson is started and its Rex tab is open, with the editor, the tests and the tutor, who has read the lesson and waits for Colin to say go. Do not open a second tab. (Colin)
 - Stage 1: classic engine. Rust search checked against a plain, slow search in the tests, web viewer. No kernel. (agent)
 - Data inventory in `data/SOURCES.md` before Stage 2.
+- A data walk-through with Colin before Stage 2's training run: where the positions come from, how they are filtered and how they are labelled, shown on real examples from the files. He asked to explore this. (both)
 
 ## Later: other machines
 
