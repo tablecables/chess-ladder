@@ -4,6 +4,14 @@ One chess player per method, from a classic search engine to a self-play neural 
 
 The plan is in [SPEC.md](SPEC.md), the working queue is in [TODO.md](TODO.md), and every run is recorded in [LEDGER.md](LEDGER.md), which is generated from `ledger.jsonl`.
 
+## Results so far
+
+Stage 0, the harness, is done. Nineteen players are rated on one scale: three weak anchors, four bridge players and twelve open-source reference engines. Each reference engine's published rating is shown next to its harness rating, for comparison.
+
+![Harness ratings of 19 players, each with its 95% interval](docs/ratings.png)
+
+The full table, the fit check for every pairing and how the games were played are on the results page, [`docs/index.html`](docs/index.html), which is generated from the latest run. Every run, with its guess and its lesson, is in [LEDGER.md](LEDGER.md).
+
 ## Layout
 
 | Path | What |
@@ -66,4 +74,4 @@ How to set up an editor and terminal for this is in `lessons/README.md`. The ker
 
 The code in this repo is MIT licensed. It imports [python-chess](https://github.com/niklasf/python-chess), which is GPL-3.0-or-later, and it runs reference engines and rating tools that are mostly GPL-3.0. Those are separate works under their own licences. None of their code is in this repo: the setup script fetches them. Anyone who redistributes this code together with them must follow their licences.
 
-Status: Stage 0 (the harness) is in progress.
+Status: Stage 0, the harness, is done. Stage 1, the classic engine, is next.

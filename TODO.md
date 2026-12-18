@@ -41,7 +41,8 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Bridge players: Rustic Alpha 1 held to a search of 1 to 4 plies. Their match of 1,500 games, fitted together with the pool's 2,700, puts all 19 players on one scale, the weak anchors included. (agent)
 - [ ] Replace Blunders 0.1.0, which crashed in 6 of its 400 games, with a sturdier engine of similar strength. (agent)
 - [ ] Stage 0 note: a draft is in the notes vault's inbox as `chess-ladder-stage-0-note.md`. Colin reviews it, puts the last section in his own words and files it. (Colin)
-- [ ] Check the whole history, then make the repo public. The history holds one stray engine profile file, added in commit `ccf70bb` and since removed. It has no private content, and can be dropped from the history at this step. (both)
+- [x] The whole history is checked: one identity on every commit, and no private names, paths or keys. One stray engine profile file from commit `ccf70bb` stays in the history. It holds no readable text, and removing it would change the commit ids that the ledger records for every run. (agent)
+- [ ] Make the repo public under `tablecables`. (agent, on Colin's word)
 
 ## Next
 
