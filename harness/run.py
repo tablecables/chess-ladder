@@ -44,6 +44,9 @@ FORFEIT_WORDS = {"time forfeit": "on time", "illegal move": "by an illegal move"
                  "disconnect": "by crashing or leaving", "stall": "by not answering", "timeout": "by not answering"}
 
 
+NOT_CODE = ("learning", "kernels", "ledger.jsonl", "LEDGER.md", "results", "docs/index.html", "docs/ratings.png")
+
+
 class PlayersFailed(Exception):
     """One or more players did not pass the smoke test, so no games were played."""
 
@@ -51,13 +54,15 @@ class PlayersFailed(Exception):
 def git_commit(root: Path = ROOT) -> str:
     """The current commit, marked `-dirty` when there are uncommitted changes.
 
-    Changes in `learning/` and `kernels/` do not count. Those are the learner's
-    own files, they are often mid-edit, and no rated run uses them.
+    Two kinds of change do not count. `learning/` and `kernels/` are the
+    learner's own files: they are often mid-edit, and no rated run uses them.
+    The ledger, `results/` and the results page are what runs write, so a run
+    would otherwise mark the next one dirty.
     """
     def git(*args):
         return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True).stdout.strip()
     commit = git("rev-parse", "--short", "HEAD") or "unknown"
-    changed = git("status", "--porcelain", "--", ".", ":(exclude)learning", ":(exclude)kernels")
+    changed = git("status", "--porcelain", "--", ".", *(f":(exclude){path}" for path in NOT_CODE))
     return commit + ("-dirty" if changed else "")
 
 
@@ -296,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--guess", default="no prior", help="a one-line guess at the result, written before the run")
     parser.add_argument("--machine", default=os.environ.get("LADDER_MACHINE", "laptop"), help="machine alias")
     parser.add_argument("--concurrency", type=int, default=None, help="games played at once")
-    parser.add_argument("--resamples", type=int, default=1000, help="refits used for the 95% intervals")
+    parser.add_argument("--resamples", type=int, default=1000, help="refits used for the 95%% intervals")
     parser.add_argument("--scratch", action="store_true", help="a throwaway run: no ledger entry, nothing in results/")
     parser.add_argument("--resume", metavar="RUN_ID", help="pick up a run that was cut short, keeping its finished pairings")
     parser.add_argument("--page", action="store_true", help="rebuild the results page from this run")

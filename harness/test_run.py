@@ -138,6 +138,9 @@ def test_the_commit_is_marked_dirty_only_for_changes_outside_the_learners_files(
     assert clean and not clean.endswith("-dirty")
     (tmp_path / "learning/stage0.jsonl").write_text("two\n")
     (tmp_path / "kernels/stage0_elo.py").write_text("two\n")
+    (tmp_path / "ledger.jsonl").write_text("an event\n")               # what a run writes is not code either
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results/ratings.json").write_text("{}\n")
     assert run.git_commit(tmp_path) == clean
     (tmp_path / "harness/fit.py").write_text("two\n")
     assert run.git_commit(tmp_path) == clean + "-dirty"
@@ -208,3 +211,10 @@ def test_the_fit_note_counts_only_pairings_that_have_a_prediction():
     most = [{"predicted": 0.6, "off": True}] * 3 + [{"predicted": 0.5, "off": False}]
     assert run.fit_note(most).endswith("That is far more than chance gives, so read the ratings with care.")
     assert run.scale_note({}) == "" and "Above this scale" in run.scale_note({"above": ["z"]})
+
+
+def test_the_command_can_print_its_own_help(capsys):
+    with pytest.raises(SystemExit) as stopped:
+        run.main(["--help"])
+    assert stopped.value.code == 0
+    assert "95% intervals" in capsys.readouterr().out
