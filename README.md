@@ -10,6 +10,10 @@ Stage 0, the harness, is done. Nineteen players are rated on one scale: three we
 
 ![Harness ratings of 19 players, each with its 95% interval](docs/ratings.png)
 
+![Harness Elo against nodes searched per move, with the frontier](docs/frontier.png)
+
+A first frontier: strength against search effort. The grey staircase joins the players that no other player beats with less search.
+
 The full table, the fit check for every pairing and how the games were played are on the results page, [`docs/index.html`](docs/index.html), which is generated from the latest run. Every run, with its guess and its lesson, is in [LEDGER.md](LEDGER.md).
 
 ## Layout

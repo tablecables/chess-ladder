@@ -1,0 +1,154 @@
+{
+ "run_id": "20261217-191941-stage0-bridge",
+ "points": [
+  {
+   "player": "rustic-alpha-1-depth-1",
+   "kind": "bridge",
+   "rating": 410.1000962668759,
+   "nodes_per_move": 14,
+   "seconds_per_move": 4.3416237672889663e-07,
+   "moves": 16123,
+   "on_frontier": true
+  },
+  {
+   "player": "rustic-alpha-1-depth-2",
+   "kind": "bridge",
+   "rating": 825.2496290529173,
+   "nodes_per_move": 236,
+   "seconds_per_move": 2.069723821227605e-06,
+   "moves": 15461,
+   "on_frontier": true
+  },
+  {
+   "player": "rustic-alpha-1-depth-3",
+   "kind": "bridge",
+   "rating": 1085.6049324559278,
+   "nodes_per_move": 1620,
+   "seconds_per_move": 0.00011603982822896512,
+   "moves": 21191,
+   "on_frontier": true
+  },
+  {
+   "player": "rustic-alpha-1-depth-4",
+   "kind": "bridge",
+   "rating": 1330.1639321727675,
+   "nodes_per_move": 8726,
+   "seconds_per_move": 0.0016461255461025523,
+   "moves": 21745,
+   "on_frontier": true
+  },
+  {
+   "player": "mufasa-0.2.1",
+   "kind": "reference",
+   "rating": 1314.620111439213,
+   "nodes_per_move": 239741,
+   "seconds_per_move": 0.26491424570185634,
+   "moves": 33561,
+   "on_frontier": false
+  },
+  {
+   "player": "stockfish-19",
+   "kind": "reference",
+   "rating": 3855.211920014753,
+   "nodes_per_move": 290432.0,
+   "seconds_per_move": 0.23139247846255798,
+   "moves": 12072,
+   "on_frontier": true
+  },
+  {
+   "player": "blunders-0.1.0",
+   "kind": "reference",
+   "rating": 1444.5700844933567,
+   "nodes_per_move": 296890.0,
+   "seconds_per_move": 0.24044845746126664,
+   "moves": 29432,
+   "on_frontier": false
+  },
+  {
+   "player": "blunder-8.5.5",
+   "kind": "reference",
+   "rating": 2662.0,
+   "nodes_per_move": 318064.5,
+   "seconds_per_move": 0.2595149027532205,
+   "moves": 23754,
+   "on_frontier": false
+  },
+  {
+   "player": "bbc-1.1",
+   "kind": "reference",
+   "rating": 2100.3648334320187,
+   "nodes_per_move": 489488,
+   "seconds_per_move": 0.2432413777914813,
+   "moves": 22703,
+   "on_frontier": false
+  },
+  {
+   "player": "rustic-alpha-1",
+   "kind": "reference",
+   "rating": 1668.944805363323,
+   "nodes_per_move": 675430.5,
+   "seconds_per_move": 0.1970020499271137,
+   "moves": 21952,
+   "on_frontier": false
+  },
+  {
+   "player": "ethereal-12.75",
+   "kind": "reference",
+   "rating": 3474.441796723988,
+   "nodes_per_move": 818695,
+   "seconds_per_move": 0.23853300522603887,
+   "moves": 19709,
+   "on_frontier": false
+  },
+  {
+   "player": "rustic-alpha-3.0.0",
+   "kind": "reference",
+   "rating": 1870.4676058692905,
+   "nodes_per_move": 1058982,
+   "seconds_per_move": 0.19698116507466704,
+   "moves": 22299,
+   "on_frontier": false
+  },
+  {
+   "player": "stash-19.0",
+   "kind": "reference",
+   "rating": 2446.6554760101462,
+   "nodes_per_move": 1413120.0,
+   "seconds_per_move": 0.2195161039633883,
+   "moves": 23162,
+   "on_frontier": false
+  },
+  {
+   "player": "weiss-1.3",
+   "kind": "reference",
+   "rating": 3122.5245600184326,
+   "nodes_per_move": 1450140.0,
+   "seconds_per_move": 0.24130201888635625,
+   "moves": 24568,
+   "on_frontier": false
+  },
+  {
+   "player": "stash-17.0",
+   "kind": "reference",
+   "rating": 2266.6955435190775,
+   "nodes_per_move": 1597440,
+   "seconds_per_move": 0.21838354083139902,
+   "moves": 23695,
+   "on_frontier": false
+  },
+  {
+   "player": "weiss-1.0",
+   "kind": "reference",
+   "rating": 2917.5950075157325,
+   "nodes_per_move": 1924671.0,
+   "seconds_per_move": 0.24618163997330664,
+   "moves": 23976,
+   "on_frontier": false
+  }
+ ],
+ "no_node_counts": [
+  "one-ply",
+  "greedy-capture",
+  "random"
+ ]
+}

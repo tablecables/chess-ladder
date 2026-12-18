@@ -130,6 +130,12 @@ prediction. 7 of 38 pairings are marked. About 1 in 20 would be by chance.</p>
 <tr><td>greedy-capture v random</td><td>+28 =172 −0</td><td class="n">57.0%</td><td class="n">71.7%</td><td class="n">−14.7</td><td class="off">further than chance allows</td></tr>
 </tbody></table></div>
 
+<h2>Strength against search effort</h2>
+<p>A first frontier. Each player's Harness Elo is set against the positions it looks at per move, as it reports
+them itself. The grey staircase joins the players that no other player beats with less search. Later stages add
+the other costs: training compute and model size.</p>
+<figure><img src="frontier.png" alt="Chart of Harness Elo against nodes searched per move, with the frontier"></figure>
+
 <h2>How the games were played</h2>
 <dl><dt>Games</dt><dd>1,500 played in this run, of 1,500 planned</dd><dt>Fitted together with</dt><dd>the 2,700 games of run <code>20261217-164843-stage0-pool</code></dd><dt>Time control</dt><dd>10 seconds plus 0.1 seconds a move, one thread each</dd><dt>Openings</dt><dd>50 for each pairing from <code>8moves_v3.pgn</code>, each played twice with the colours swapped</dd><dt>Move cap</dt><dd>a game is called a draw after 300 moves. No game is stopped on an evaluation.</dd><dt>Endings</dt><dd>1 abandoned, 1,499 normal</dd><dt>Forfeits</dt><dd>1, each counted as a loss: <code>blunders-0.1.0</code> 1 by crashing or leaving</dd><dt>Scale</dt><dd>fixed by <code>blunder-8.5.5</code> at 2662</dd><dt>Machine</dt><dd><code>laptop</code>, 8 games at a time, 17 min of play</dd><dt>Run</dt><dd><code>20261217-191941-stage0-bridge</code> at commit <code>5332e77</code>, fitted at commit <code>0c97f0a</code></dd></dl>
 </main>

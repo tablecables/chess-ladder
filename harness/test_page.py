@@ -70,6 +70,15 @@ def test_short_runs_are_timed_in_seconds_and_long_ones_in_hours():
     assert "2 h 05 min of play" in page.render({**RESULT, "seconds": 7500.0})
 
 
+def test_the_page_shows_the_frontier_chart_when_the_run_has_one(tmp_path):
+    folder = stored(tmp_path, RESULT)
+    assert "Strength against search effort" not in page.build(folder, site=tmp_path / "plain").read_text()
+    (folder / "frontier.png").write_bytes(b"a frontier picture")
+    html = page.build(folder, site=tmp_path / "site").read_text()
+    assert "Strength against search effort" in html and 'src="frontier.png"' in html
+    assert (tmp_path / "site" / "frontier.png").read_bytes() == b"a frontier picture"
+
+
 def test_build_writes_the_page_and_copies_the_chart(tmp_path):
     out = page.build(stored(tmp_path, RESULT), site=tmp_path / "site")
     assert out == tmp_path / "site" / "index.html" and out.read_text() == page.render(RESULT)

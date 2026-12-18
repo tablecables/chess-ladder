@@ -34,7 +34,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Callable
 
-from harness import fit, ledger, page, plot, smoke
+from harness import fit, frontier, ledger, page, plot, smoke
 from harness.match import Match, load as load_match, play, seconds_played
 from harness.players import ROOT, Player, load as load_player
 
@@ -45,7 +45,8 @@ FORFEIT_WORDS = {"time forfeit": "on time", "illegal move": "by an illegal move"
                  "disconnect": "by crashing or leaving", "stall": "by not answering", "timeout": "by not answering"}
 
 
-NOT_CODE = ("learning", "kernels", "ledger.jsonl", "LEDGER.md", "results", "docs/index.html", "docs/ratings.png")
+NOT_CODE = ("learning", "kernels", "ledger.jsonl", "LEDGER.md", "results", "docs/index.html", "docs/ratings.png",
+            "docs/frontier.png")
 
 
 class PlayersFailed(Exception):
@@ -404,6 +405,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Ratings: {results_dir.relative_to(ROOT)}/ratings.json" +
           (f" and {results_dir.relative_to(ROOT)}/ratings.png" if result["rated"] else ""))
     if args.page and result["rated"] and not args.scratch:
+        try:
+            print(f"Frontier chart: {frontier.build(results_dir).relative_to(ROOT)}")
+        except ValueError as err:                       # nothing to draw, for example no player reports node counts
+            print(f"No frontier chart: {err}.")
         print(f"Results page: {page.build(results_dir).relative_to(ROOT)}")
     return 0
 

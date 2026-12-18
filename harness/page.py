@@ -181,8 +181,21 @@ def off_scale(result: dict) -> str:
             "directions. Putting these players on the scale takes a bridge: players of a strength in between.</p>")
 
 
-def render(result: dict, chart: str = "ratings.png") -> str:
-    """The page as HTML text. `chart` is the path of the chart image, relative to the page."""
+def frontier_section(image: str | None) -> str:
+    """The section with the frontier chart, when the run has one."""
+    if not image:
+        return ""
+    return f"""
+<h2>Strength against search effort</h2>
+<p>A first frontier. Each player's Harness Elo is set against the positions it looks at per move, as it reports
+them itself. The grey staircase joins the players that no other player beats with less search. Later stages add
+the other costs: training compute and model size.</p>
+<figure><img src="{escape(image)}" alt="Chart of Harness Elo against nodes searched per move, with the frontier"></figure>
+"""
+
+
+def render(result: dict, chart: str = "ratings.png", frontier: str | None = None) -> str:
+    """The page as HTML text. `chart` and `frontier` are paths of chart images, relative to the page."""
     checked = [pair for pair in result["pairs"] if pair["predicted"] is not None]
     off = sum(1 for pair in checked if pair["off"])
     total = len(checked)
@@ -222,7 +235,7 @@ total. It does not promise to match any single pairing. This table sets what the
 pairing next to what happened. A pairing is marked when its score is more than two standard errors from the
 prediction. {verdict}</p>
 {pairings_table(result)}
-
+{frontier_section(frontier)}
 <h2>How the games were played</h2>
 {details(result)}
 </main>
@@ -240,8 +253,11 @@ def build(results_dir: Path, site: Path = SITE) -> Path:
         raise ValueError(f"{results_dir} was stored before the fit check existed")
     site.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(Path(results_dir) / "ratings.png", site / "ratings.png")
+    has_frontier = (Path(results_dir) / "frontier.png").exists()
+    if has_frontier:
+        shutil.copyfile(Path(results_dir) / "frontier.png", site / "frontier.png")
     out = site / "index.html"
-    out.write_text(render(result))
+    out.write_text(render(result, frontier="frontier.png" if has_frontier else None))
     return out
 
 
