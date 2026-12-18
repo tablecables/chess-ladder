@@ -14,7 +14,7 @@ The plan is in [SPEC.md](SPEC.md), the working queue is in [TODO.md](TODO.md), a
 | `kernels/` | Small hand-written reference implementations of the ML ideas, and their tests |
 | `lessons/` | One lesson per kernel: the contract, hand case, hints and learn note |
 | `anchors/` | The weak anchor players: random, greedy-capture and one-ply |
-| `rungs/` | One named config per rated player |
+| `rungs/` | One named config per rated player: weak anchors, bridge players, reference engines, ladder players |
 | `matches/` | One file per match: who plays, how many openings, which rules |
 | `results/` | Ratings and charts per run |
 | `scripts/` | Tool setup, the publishing guard, and the lesson layout and tutor launchers |
@@ -44,6 +44,7 @@ git config core.hooksPath .githooks
 uv run python -m harness.run matches/pipeline-check.toml       # play, fit, chart and record one match
 uv run python -m harness.run matches/stage0-pool.toml --page   # the whole pool, about three hours, and the results page
 uv run python -m harness.run matches/stage0-pool.toml --resume <run id>    # pick up a run that was cut short
+uv run python -m harness.run matches/stage0-bridge.toml --page # a later match, fitted together with the pool's games
 uv run python -m viewer.replay runs/<run id>/games.pgn         # list the games of a run
 uv run python -m viewer.replay runs/<run id>/games.pgn 1       # step through game 1 in the terminal
 ```

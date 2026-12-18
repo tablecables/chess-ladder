@@ -143,9 +143,20 @@ class Progress:
     seconds: float = 0.0
     kept: int = 0           # games counted in `done` that an earlier start of this run played
     pairing: str = ""       # which pairing is being played, e.g. "3/27"
+    pairing_done: int = 0           # games finished in the pairing being played
+    pairing_seconds: float = 0.0    # time spent on it so far
 
     def line(self) -> str:
-        rate = (self.done - self.kept) / self.seconds if self.seconds > 0 else 0.0
+        """One line of progress.
+
+        The rate and the time left come from the pairing being played, when
+        there is one, because pairings differ a great deal in speed: two weak
+        anchors finish a hundred games in seconds and two engines take minutes.
+        """
+        if self.pairing_done and self.pairing_seconds > 0:
+            rate = self.pairing_done / self.pairing_seconds
+        else:
+            rate = (self.done - self.kept) / self.seconds if self.seconds > 0 else 0.0
         left = (self.total - self.done) / rate if rate else 0.0
         clock = f"{int(left) // 3600}:{int(left) % 3600 // 60:02d}:{int(left) % 60:02d}"
         where = f"pairing {self.pairing}  " if self.pairing else ""
@@ -158,6 +169,7 @@ class Progress:
         if not found:
             return False
         self.done += 1
+        self.pairing_done += 1
         if FORFEIT.search(found.group(5)):
             self.forfeits += 1
         return True
@@ -201,6 +213,7 @@ def play(match: Match, players: list[Player], out_dir: Path, concurrency: int,
                 continue
             pgn.unlink(missing_ok=True)
             progress.pairing = f"{number}/{len(pairings)}" if len(pairings) > 1 else ""
+            progress.pairing_done, progress.pairing_seconds = 0, 0.0
             args = command(match, [by_name[a], by_name[b]], pgn, concurrency, **paths)
             commands.write(shlex.join(args) + "\n")
             commands.flush()
@@ -214,6 +227,7 @@ def play(match: Match, players: list[Player], out_dir: Path, concurrency: int,
                         continue
                     now = time.monotonic()
                     progress.seconds = now - start
+                    progress.pairing_seconds = now - began
                     if now - last >= every or progress.done == progress.total:
                         last = now
                         log.write(progress.line() + "\n")

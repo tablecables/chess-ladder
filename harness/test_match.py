@@ -108,6 +108,13 @@ def test_progress_counts_games_and_forfeits():
     assert p.line() == "[m] 4/4 games  0.50 games/s  0:00:00 left  2 forfeits"
 
 
+def test_progress_takes_its_rate_from_the_pairing_being_played():
+    # 200 fast games are behind us. The pairing now being played has done 10 games in 40 seconds.
+    p = match.Progress("m", total=300, done=210, seconds=60.0, pairing="3/3", pairing_done=10, pairing_seconds=40.0)
+    assert p.line() == "[m] 210/300 games  pairing 3/3  0.25 games/s  0:06:00 left  0 forfeits"
+    assert p.take("Finished game 11 (a vs b): 1-0 {White mates}") and (p.done, p.pairing_done) == (211, 11)
+
+
 def test_progress_leaves_kept_games_out_of_the_rate_and_names_the_pairing():
     p = match.Progress("m", total=300, done=150, kept=100, seconds=100.0, pairing="2/3")
     assert p.line() == "[m] 150/300 games  pairing 2/3  0.50 games/s  0:05:00 left  0 forfeits"

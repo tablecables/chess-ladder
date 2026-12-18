@@ -38,7 +38,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Widen: a match can have each player meet only its nearest neighbours, a run that is cut short can be picked up, and a results page is generated from a run. `matches/stage0-pool.toml` holds the whole pool. (agent)
 - [x] One-line guess for the Stage 0 pool run: no prior (Colin)
 - [x] Full Stage 0 run on the laptop: 2,700 games in 27 pairings, played in 2 hours 10 minutes. The twelve reference engines are rated and the results page is built. The engines won all 300 games against the weak anchors, so those three are off the scale. (agent)
-- [ ] Bridge players between the weak anchors and the weakest engines, so that the weak anchors get a rating: a reference engine held to a few low node counts, played against its neighbours and fitted together with the pool's games. (agent)
+- [x] Bridge players: Rustic Alpha 1 held to a search of 1 to 4 plies. Their match of 1,500 games, fitted together with the pool's 2,700, puts all 19 players on one scale, the weak anchors included. (agent)
 - [ ] Replace Blunders 0.1.0, which crashed in 6 of its 400 games, with a sturdier engine of similar strength. (agent)
 - [ ] Stage 0 note in the notes vault, reviewed together (both)
 - [ ] Check the whole history, then make the repo public. The history holds one stray engine profile file, added in commit `ccf70bb` and since removed. It has no private content, and can be dropped from the history at this step. (both)
@@ -48,8 +48,6 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Stage 2 lesson, the first ML kernel: the Texel loss and one gradient step. Tests, starter, toolbox, hand case, hints and learn note are written. (agent)
 - [ ] Stage 2 kernel: `win_chance`, `loss`, `numeric_gradient` and `gradient_step`, then `gradient` as part two. The agent starts it with `uv run python -m lessons start stage2` and `scripts/rex_lesson.py stage2`. (Colin)
 - Stage 1: classic engine. Rust search checked against a plain, slow search in the tests, web viewer. No kernel. (agent)
-- The progress line's time left is wrong in a pool that mixes fast and slow pairings, because it uses the average rate so far. Base it on the pairings still to play. (agent)
-- One fit across several runs, before the first ladder player is rated. A new player should play its own match against the reference engines near it and then be fitted together with the games the pool already has, not make the whole pool play again.
 - Data inventory in `data/SOURCES.md` before Stage 2.
 
 ## Later: other machines

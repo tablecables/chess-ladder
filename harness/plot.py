@@ -102,7 +102,9 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
     ax.text(1.115, len(rows) - 0.35, "95% interval", transform=ax.get_yaxis_transform(), ha="left", va="bottom",
             color=MUTED, fontsize=8)
 
-    fig.subplots_adjust(left=0.2, right=0.74, top=1 - 0.95 / fig.get_figheight(),
+    longest = max(len(r["player"]) for r in rows)                # room for the longest name, in inches
+    left = max(0.2, (0.085 * longest + 0.35) / fig.get_figwidth())
+    fig.subplots_adjust(left=left, right=0.74, top=1 - 0.95 / fig.get_figheight(),
                         bottom=(1.0 + extra) / fig.get_figheight())
     fig.text(0.02, 1 - 0.28 / fig.get_figheight(), title, color=TEXT, fontsize=13, fontweight="bold", va="top")
     if subtitle:
