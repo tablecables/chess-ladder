@@ -1,0 +1,10 @@
+name = "stage1-classic"
+stage = "1"
+players = ["rustic-alpha-1", "rustic-alpha-3.0.0", "classic-0.1.0", "bbc-1.1", "stash-17.0"]
+neighbours = 2
+new = ["classic-0.1.0"]
+openings = 50
+time_margin_ms = 10
+anchor = "blunder-8.5.5"
+with_runs = ["20261217-164843-stage0-pool", "20261217-191941-stage0-bridge"]
+notes = "The Stage 1 player joins the pool. It meets the two reference engines either side of it, as every player in the pool did, and its games are fitted together with the pool's and the bridge players'. A throwaway run of 80 games placed it level with Rustic Alpha 3.0.0, which is how its neighbours were picked."

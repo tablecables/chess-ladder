@@ -21,7 +21,7 @@ The full table, the fit check for every pairing and how the games were played ar
 | Path | What |
 |---|---|
 | `harness/` | Match runner, rating fit, puzzle benchmark, plots, results page |
-| `search/` | Rust alpha-beta search with swappable evaluators |
+| `search/` | Rust alpha-beta search with swappable evaluators, and the plain Python search it is checked against |
 | `nets/` | Models, training, the searchless and tree-search players |
 | `kernels/` | Small hand-written reference implementations of the ML ideas, and their tests |
 | `lessons/` | One lesson per kernel: the contract, hand case, hints and learn note |
@@ -29,7 +29,7 @@ The full table, the fit check for every pairing and how the games were played ar
 | `rungs/` | One named config per rated player: weak anchors, bridge players, reference engines, ladder players |
 | `matches/` | One file per match: who plays, how many openings, which rules |
 | `results/` | Ratings and charts per run |
-| `scripts/` | Tool setup, the publishing guard, and the lesson layout and tutor launchers |
+| `scripts/` | Tool setup, the build of the ladder's own search, the publishing guard, and the lesson layout and tutor launchers |
 | `docs/adr/` | Short records of the decisions that were real trade-offs |
 | `docs/index.html` | The results page, generated from the pool's latest run |
 | `viewer/` | Terminal and web game viewers |
@@ -42,8 +42,10 @@ The full table, the fit check for every pairing and how the games were played ar
 ```
 uv sync
 scripts/setup_tools.sh                  # match tools, opening books and reference engines, into tools/
+scripts/build_search.sh                 # the ladder's own search, into tools/bin/, stamped with its commit
 uv run python -m harness.smoke          # check that every player starts and returns legal moves in time
-uv run pytest
+uv run pytest                           # the Python tests, which also build the search and check it over UCI
+cargo test --manifest-path search/Cargo.toml    # the search's own tests
 cp local.example.toml local.toml        # then fill in your own machines and storage
 git config core.hooksPath .githooks
 ```
