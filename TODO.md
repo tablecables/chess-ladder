@@ -44,14 +44,14 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [ ] Replace Blunders 0.1.0, which crashed in 6 of its 400 games, with a sturdier engine of similar strength. (agent)
 - [ ] Stage 0 note: a draft is in the private notes vault. Colin reviews it, puts the last section in his own words and keeps it there for the blog post. (Colin)
 - [x] The whole history is checked: one identity on every commit, and no private names, paths or keys. It was rewritten once, on 2026-12-18, to take out the learner's private lesson log and guesses and a stray engine profile file. `docs/commit-ids.md` maps the commit ids that earlier runs recorded. (agent)
-- [x] The repo is public: https://github.com/tablecables/chess-ladder, since 2026-12-17. Later commits are pushed only on Colin's word. (agent)
+- [x] The repo is public: https://github.com/tablecables/chess-ladder. It was deleted and created again on 2026-12-18 from the rewritten history, so no old commit is served. Later commits are pushed only on Colin's word. (agent)
 
 ## Next
 
 - [x] Stage 2 lesson, the first ML kernel: the Texel loss and one gradient step. Tests, starter, toolbox, hand case, hints and learn note are written. (agent)
 - [ ] Stage 2 kernel: `win_chance`, `loss`, `numeric_gradient` and `gradient_step`, then `gradient` as part two. The lesson is started and its Rex tab is open, with the editor, the tests and the tutor, who has read the lesson and waits for Colin to say go. Do not open a second tab. (Colin)
-- Stage 1: classic engine. Rust search checked against a plain, slow search in the tests, web viewer. No kernel. (agent)
-- Data inventory in `data/SOURCES.md` before Stage 2.
+- [ ] Stage 1: classic engine. Rust search checked against a plain, slow search in the tests, then a match against its neighbours, fitted with the pool's games. No kernel. This is the agent's next job, while Colin's lesson waits. (agent)
+- [ ] Data inventory in `data/SOURCES.md` before Stage 2, and a small sample of Lichess games with the position filter, so the data walk-through is ready. Second in line for the agent. (agent)
 - A data walk-through with Colin before Stage 2's training run: where the positions come from, how they are filtered and how they are labelled, shown on real examples from the files. He asked to explore this. (both)
 
 ## Later: other machines
