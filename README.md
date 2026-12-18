@@ -6,9 +6,11 @@ The plan is in [SPEC.md](SPEC.md), the working queue is in [TODO.md](TODO.md), a
 
 ## Results so far
 
-Stage 0, the harness, is done. Nineteen players are rated on one scale: three weak anchors, four bridge players and twelve open-source reference engines. Each reference engine's published rating is shown next to its harness rating, for comparison.
+Stage 0, the harness, and Stage 1, the classic engine, are done. Twenty players are rated on one scale: three weak anchors, four bridge players, twelve open-source reference engines and the ladder's first own player. Each reference engine's published rating is shown next to its harness rating, for comparison.
 
-![Harness ratings of 19 players, each with its 95% interval](docs/ratings.png)
+![Harness ratings of 20 players, each with its 95% interval](docs/ratings.png)
+
+The ladder's own player is `classic-0.1.0`, marked with a star: a plain alpha-beta search with hand-made piece-square tables. It came out at 1836, level with Rustic Alpha 3.0.0, a reference engine built from about the same techniques.
 
 ![Harness Elo against nodes searched per move, with the frontier](docs/frontier.png)
 
@@ -59,11 +61,22 @@ uv run python -m harness.run matches/pipeline-check.toml       # play, fit, char
 uv run python -m harness.run matches/stage0-pool.toml --page   # the whole pool, about three hours, and the results page
 uv run python -m harness.run matches/stage0-pool.toml --resume <run id>    # pick up a run that was cut short
 uv run python -m harness.run matches/stage0-bridge.toml --page # a later match, fitted together with the pool's games
+uv run python -m harness.run matches/stage1-classic.toml --page    # a new player joins by meeting only its neighbours
 uv run python -m viewer.replay runs/<run id>/games.pgn         # list the games of a run
 uv run python -m viewer.replay runs/<run id>/games.pgn 1       # step through game 1 in the terminal
 ```
 
 A run smoke-tests every player, plays the games with fastchess one pairing at a time, fits the ratings, and writes `results/<run id>/ratings.json` and `ratings.png`. The fit is the project's own, tested against a hand-written reference in `kernels/` and against Ordo. The 95% intervals come from refitting resampled opening pairs. The run also checks the fit against each pairing: it prints the score the ratings predict next to the score that happened, and marks the pairings that are further off than chance allows.
+
+## Data
+
+```
+uv run python -m data.lichess 2024-01 --megabytes 25           # the first 25 MB of one month of Lichess games
+uv run python -m data.positions data/raw/<file>.pgn.zst        # the position filter, and what each rule removes
+uv run python -m data.show data/raw/<file>.pgn.zst             # what the filter makes of every position of one game
+```
+
+Where each source comes from, its licence, size and checksum are in [`data/SOURCES.md`](data/SOURCES.md). No data is in git.
 
 ## Working through a kernel lesson
 
@@ -78,6 +91,6 @@ How to set up an editor and terminal for this is in `lessons/README.md`. The ker
 
 ## Licence
 
-The code in this repo is MIT licensed. It imports [python-chess](https://github.com/niklasf/python-chess), which is GPL-3.0-or-later, and it runs reference engines and rating tools that are mostly GPL-3.0. Those are separate works under their own licences. None of their code is in this repo: the setup script fetches them. Anyone who redistributes this code together with them must follow their licences.
+The code in this repo is MIT licensed. The Rust search is built on [cozy-chess](https://github.com/analog-hors/cozy-chess), which is MIT licensed too. The Python code imports [python-chess](https://github.com/niklasf/python-chess), which is GPL-3.0-or-later, and it runs reference engines and rating tools that are mostly GPL-3.0. Those are separate works under their own licences. None of their code is in this repo: the setup script fetches them. Anyone who redistributes this code together with them must follow their licences.
 
-Status: Stage 0, the harness, is done. Stage 1, the classic engine, is next.
+Status: Stage 1, the classic engine, is rated. Stage 2, Texel tuning, is next.

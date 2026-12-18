@@ -4,7 +4,7 @@ The working queue. `SPEC.md` is the plan, `ledger.jsonl` is the record of runs, 
 
 An idea moves out of **Ideas** only when it meets the branch rule in the spec: it hangs off a named rung and has a bounded first experiment.
 
-## Now: Stage 0, the harness
+## Stage 0, the harness
 
 - [x] Repo setup, guardrails, first commit (agent)
 - [x] Append-only ledger log with a generated table (agent)
@@ -46,13 +46,15 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] The whole history is checked: one identity on every commit, and no private names, paths or keys. It was rewritten once, on 2026-12-18, to take out the learner's private lesson log and guesses and a stray engine profile file. `docs/commit-ids.md` maps the commit ids that earlier runs recorded. (agent)
 - [x] The repo is public: https://github.com/tablecables/chess-ladder. It was deleted and created again on 2026-12-18 from the rewritten history, so no old commit is served. Later commits are pushed only on Colin's word. (agent)
 
-## Next
+## Now: Stages 1 and 2
 
 - [x] Stage 2 lesson, the first ML kernel: the Texel loss and one gradient step. Tests, starter, toolbox, hand case, hints and learn note are written. (agent)
 - [ ] Stage 2 kernel: `win_chance`, `loss`, `numeric_gradient` and `gradient_step`, then `gradient` as part two. The lesson is started and its Rex tab is open, with the editor, the tests and the tutor, who has read the lesson and waits for Colin to say go. Do not open a second tab. (Colin)
-- [ ] Stage 1: classic engine. Rust search checked against a plain, slow search in the tests, then a match against its neighbours, fitted with the pool's games. No kernel. This is the agent's next job, while Colin's lesson waits. (agent)
-- [ ] Data inventory in `data/SOURCES.md` before Stage 2, and a small sample of Lichess games with the position filter, so the data walk-through is ready. Second in line for the agent. (agent)
-- A data walk-through with Colin before Stage 2's training run: where the positions come from, how they are filtered and how they are labelled, shown on real examples from the files. He asked to explore this. (both)
+- [x] Stage 1: classic engine. The Rust search is written, with its board and legal moves from a library (decision 11). Its reference mode agrees with a plain search in Python, the search that plays agrees with the reference mode, and 23 deliberate faults were each caught by a test. Rated on 2026-12-18 as `classic-0.1.0`: 1836, level with Rustic Alpha 3.0.0, from 400 games against its four neighbours fitted with the pool's. (agent)
+- [x] Data inventory in `data/SOURCES.md`, a sample of 81,060 Lichess games, and a first position filter that prints what each rule removes. (agent)
+- [ ] Stage 1 note: a draft is in the private notes vault, with the search traced on one small position. Colin reads it when he likes. (Colin)
+- [ ] A data walk-through with Colin before Stage 2's training run: where the positions come from, how they are filtered and how they are labelled, shown on real examples with `data.show`. The filter's rules are settled here. He asked to explore this. (both)
+- [ ] Texel tuner and the Stage 2 training run. Waits for the kernel to pass and for the walk-through. The gain over `classic-0.1.0` is then measured by SPRT, with a fixed-size match for the error bars. (agent)
 
 ## Later: other machines
 
@@ -66,6 +68,8 @@ Decided on 2026-12-16: everything runs on the laptop for now. These wait until s
 
 ## Ideas
 
+- Pruning extras for the search, one at a time, each as an A/B match against the version before it: killer moves, null-move pruning, late move reductions, a check extension, aspiration windows. The spec plans these. The first one needs the SPRT runner, which Stage 2 builds.
+- A stricter test of "quiet" for training positions: keep a position only when the engine's quiescence search gives the same score as its evaluator. The first filter judges by the moves the players made. To compare in the data walk-through.
 - Terminal viewer polish: look at libghostty and Vercel's terminal library, two iterations at most.
 - Weak anchors report nothing per move, so their game records have no clock or policy data. Have them report the chance they gave the move they played.
 - World models, off Stage 6.
