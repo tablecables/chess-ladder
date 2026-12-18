@@ -40,7 +40,7 @@ def test_the_page_shows_every_player_and_every_pairing():
     for text in ("engine-a", "engine-b", "one&lt;ply", "weak anchor", "reference engine",
                  "2135", "\u221234 / no upper limit", "anchor", "\u221265",       # 2135 against a published 2200
                  "engine-a v one&lt;ply", "+99 =1 \u22120", "99.5%", "91.0%", "+8.5",
-                 "1 of 3 pairings are marked.", "300 of 300 planned, in 3 pairings",
+                 "1 of 3 pairings is marked. About 1 in 20 would be by chance.", "300 of 300 planned, in 3 pairings",
                  "10 seconds plus 0.1 seconds a move", "1 h 32 min", "20990101-000000-demo", "abc1234"):
         assert text in html, text
     assert "one<ply" not in html                                    # names are escaped
@@ -84,3 +84,21 @@ def test_build_refuses_a_run_that_was_not_rated_or_has_no_fit_check(tmp_path):
     with pytest.raises(ValueError, match="before the fit check existed"):
         page.build(stored(tmp_path, old), site=tmp_path / "site")
     assert not (tmp_path / "site").exists()
+
+
+def test_the_page_says_who_is_off_the_scale_and_who_forfeited():
+    result = json.loads(json.dumps(RESULT))
+    result["off_scale"] = {"below": ["one<ply"]}
+    result["ratings"] = result["ratings"][:2]
+    for pair in result["pairs"][1:]:
+        pair.update(predicted=None, standard_error=None, off=False)
+    result.update(forfeits=3, forfeits_by_player={"engine-a": {"abandoned": 2, "time forfeit": 1}},
+                  fit_commit="def5678")
+    html = page.render(result)
+    assert "<strong>Not on the scale.</strong> <code>one&lt;ply</code> took no point off a rated player" in html
+    assert html.count("not on the scale</td>") == 2
+    assert "None of the 1 pairings is marked." in html
+    assert "3, each counted as a loss: <code>engine-a</code> 2 by crashing or leaving, 1 on time" in html
+    assert "The Games column above counts only games between rated players." in html
+    assert "at commit <code>abc1234</code>, fitted at commit <code>def5678</code>" in html
+    assert "Not on the scale" not in page.render(RESULT) and "fitted at commit" not in page.render(RESULT)

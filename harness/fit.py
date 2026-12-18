@@ -177,6 +177,26 @@ def _reachable(start: str, edges: dict[str, set[str]]) -> set[str]:
     return seen
 
 
+def on_the_scale(games: list[Game], anchor: str) -> dict[str, list[str]]:
+    """Which players can be rated against the anchor, and where the rest stand.
+
+    `rated` holds the anchor and every player it trades points with, directly
+    or through others: their gaps to the anchor can be measured. `below` holds
+    players the rated ones took points from without ever giving one back, and
+    `above` the reverse: the direction of the gap is known and its size is
+    not. `apart` holds players with no chain of results to the anchor at all.
+    """
+    edges = _took_points_from(games)
+    reverse: dict[str, set[str]] = defaultdict(set)
+    for a, targets in edges.items():
+        for b in targets:
+            reverse[b].add(a)
+    below, above = _reachable(anchor, edges), _reachable(anchor, reverse)
+    players = set(edges)
+    return {"rated": sorted(below & above), "below": sorted(below - above), "above": sorted(above - below),
+            "apart": sorted(players - below - above)}
+
+
 def fit(games: list[Game], anchor: str, anchor_rating: float = 0.0,
         tolerance: float = 1e-9, max_rounds: int = 10_000) -> dict[str, float]:
     """Maximum-likelihood ratings for results that can be rated, with the anchor fixed at `anchor_rating`.

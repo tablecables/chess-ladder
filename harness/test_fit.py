@@ -266,3 +266,32 @@ def test_the_weak_anchor_match_fails_the_fit_check():
     rows = checked(games, "random")
     assert all(row["off"] for row in rows.values())
     assert rows[("greedy-capture", "one-ply")]["predicted"] == pytest.approx(0.29, abs=0.01)
+
+
+# ---- which players the anchor's scale reaches -----------------------------------
+
+def test_a_pool_that_trades_points_is_all_on_the_scale():
+    games = series("a", "b", 5, 0, 1) + series("b", "c", 5, 0, 1) + series("a", "c", 5, 1, 0)
+    assert fit.on_the_scale(games, "b") == {"rated": ["a", "b", "c"], "below": [], "above": [], "apart": []}
+
+
+def test_players_who_were_swept_are_below_the_scale_and_their_sweepers_above_it():
+    # a and b trade points. c lost every game to them, and d beat b every time.
+    games = series("a", "b", 4, 2, 4) + series("a", "c", 6, 0, 0) + series("b", "c", 6, 0, 0) + series("d", "b", 6, 0, 0)
+    assert fit.on_the_scale(games, "a") == {"rated": ["a", "b"], "below": ["c"], "above": ["d"], "apart": []}
+    # Seen from c, nobody trades points with it: it is alone on its own scale and everyone else is above.
+    assert fit.on_the_scale(games, "c") == {"rated": ["c"], "below": [], "above": ["a", "b", "d"], "apart": []}
+
+
+def test_a_group_below_the_scale_keeps_its_own_order_out_of_it():
+    # x and y trade points with each other but lost every game to a and b.
+    games = series("a", "b", 4, 2, 4) + series("b", "x", 6, 0, 0) + series("a", "y", 6, 0, 0) + series("x", "y", 3, 1, 2)
+    found = fit.on_the_scale(games, "b")
+    assert found["rated"] == ["a", "b"] and found["below"] == ["x", "y"]
+    inside = [g for g in games if g.white in found["rated"] and g.black in found["rated"]]
+    assert fit.problems(inside) == []
+
+
+def test_players_with_no_results_against_the_rest_are_apart():
+    games = series("a", "b", 3, 2, 3) + series("c", "d", 3, 2, 3)
+    assert fit.on_the_scale(games, "a") == {"rated": ["a", "b"], "below": [], "above": [], "apart": ["c", "d"]}

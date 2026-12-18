@@ -60,7 +60,7 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
     pad = max(40.0, 0.08 * span)
     x_min, x_max = min(finite) - pad, max(finite) + pad
 
-    extra = 0.22 if note else 0.0                                # room for the note, in inches
+    extra = 0.22 * len(note.splitlines())                        # room for the note's lines, in inches
     fig, ax = plt.subplots(figsize=(8.6, 1.9 + extra + 0.46 * len(rows)), dpi=200)
     fig.patch.set_facecolor(SURFACE)
     ax.set_facecolor(SURFACE)
@@ -109,7 +109,7 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
         fig.text(0.02, 1 - 0.58 / fig.get_figheight(), subtitle, color=MUTED, fontsize=9, va="top")
     fig.text(0.02, 0.12 / fig.get_figheight(), CAVEAT, color=MUTED, fontsize=8, va="bottom")
     if note:
-        fig.text(0.02, 0.33 / fig.get_figheight(), note, color=TEXT, fontsize=8, va="bottom")
+        fig.text(0.02, 0.33 / fig.get_figheight(), note, color=TEXT, fontsize=8, va="bottom", linespacing=1.5)
 
     keys = [Line2D([0], [0], color=SERIES, linewidth=2, marker="o", markersize=8, markerfacecolor=SERIES,
                    markeredgecolor=SURFACE, markeredgewidth=1.5, label="Harness rating, with 95% interval")]

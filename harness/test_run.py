@@ -51,8 +51,8 @@ def test_summary_marks_pairings_the_ratings_miss():
         off=True))
     lines = text.splitlines()
     assert lines[-3].split()[-1] == "off"
-    assert lines[-1] == ("Fit check: 1 of 1 pairings ended further from these ratings than chance allows, "
-                         "so read them with care.")
+    assert lines[-1] == ("Fit check: 1 of 1 pairings ended more than two standard errors from these ratings. "
+                         "About 1 in 20 does that by chance.")
 
 
 def test_summary_says_when_a_match_could_not_be_rated():
@@ -141,3 +141,70 @@ def test_the_commit_is_marked_dirty_only_for_changes_outside_the_learners_files(
     assert run.git_commit(tmp_path) == clean
     (tmp_path / "harness/fit.py").write_text("two\n")
     assert run.git_commit(tmp_path) == clean + "-dirty"
+
+
+# ---- a pool that the anchor's scale does not fully reach ---------------------------
+
+def split_pool():
+    """Two engines that trade points, and two weak players that lost every game to them."""
+    from harness.test_fit import series
+    return (series("engine-a", "engine-b", 60, 20, 20) + series("engine-a", "weak-x", 10, 0, 0)
+            + series("engine-b", "weak-x", 10, 0, 0) + series("engine-b", "weak-y", 10, 0, 0)
+            + series("weak-x", "weak-y", 5, 4, 1))
+
+
+def test_players_who_were_swept_are_listed_off_the_scale_and_the_rest_are_rated():
+    part = run.rated_part(split_pool(), "engine-b", 2000.0, {"engine-a": "reference"}, {"engine-a": 2200.0},
+                          resamples=20)
+    assert part["rated"] and part["off_scale"] == {"below": ["weak-x", "weak-y"]}
+    assert len(part["problems"]) == 1 and "never took a point" in part["problems"][0]
+    assert [r["player"] for r in part["ratings"]] == ["engine-a", "engine-b"]
+    top = part["ratings"][0]
+    assert top["games"] == 100 and top["rating"] > 2000 and top["published"] == 2200.0 and top["kind"] == "reference"
+    pairs = {(p["a"], p["b"]): p for p in part["pairs"]}
+    assert list(pairs) == [("engine-a", "engine-b"), ("engine-a", "weak-x"), ("engine-b", "weak-x"),
+                           ("engine-b", "weak-y"), ("weak-x", "weak-y")]
+    assert pairs["engine-a", "engine-b"]["predicted"] == pytest.approx(0.7, abs=1e-3)
+    for names in (("engine-a", "weak-x"), ("engine-b", "weak-y"), ("weak-x", "weak-y")):
+        assert pairs[names]["predicted"] is None and pairs[names]["off"] is False
+    assert pairs["engine-a", "weak-x"]["score"] == 1.0
+
+
+def test_nothing_is_rated_when_the_anchor_trades_points_with_nobody():
+    part = run.rated_part(split_pool(), "weak-x", 0.0, {}, {}, resamples=0)
+    assert part["rated"]                                    # weak-x and weak-y trade points with each other
+    assert part["off_scale"] == {"above": ["engine-a", "engine-b"]}
+    from harness.test_fit import series
+    alone = run.rated_part(series("a", "b", 10, 0, 0), "b", 0.0, {}, {}, resamples=0)
+    assert not alone["rated"] and alone["ratings"] == [] and alone["problems"]
+
+
+def test_the_summary_and_the_ledger_say_who_is_off_the_scale():
+    part = run.rated_part(split_pool(), "engine-b", 2000.0, {}, {}, resamples=20)
+    result = {"games": 134, "games_planned": 134, "seconds": 60.0, "forfeits": 3, "endings": {"normal": 131, "abandoned": 3},
+              "forfeits_by_player": {"engine-a": {"abandoned": 2, "time forfeit": 1}},
+              "anchor": {"player": "engine-b", "rating": 2000.0}, **part}
+    text = run.summary(result)
+    assert "  engine-a forfeited: 2 by crashing or leaving, 1 on time" in text
+    assert "NOT RATED" not in text
+    assert ("Below this scale by a gap that cannot be measured: weak-x and weak-y, who took no point off a rated "
+            "player.") in text
+    assert ["engine-a", "v", "weak-x", "+10", "=0", "-0", "100.0%"] in [line.split() for line in text.splitlines()]
+    assert run.ledger_result(result)["off_scale"] == {"below": ["weak-x", "weak-y"]}
+    assert set(run.ledger_result(result)["ratings"]) == {"engine-a", "engine-b"}
+
+
+def test_forfeits_are_counted_against_the_player_who_lost_them():
+    from harness.fit import Game
+    games = [Game("a", "b", 1.0, "1", "abandoned"), Game("b", "a", 1.0, "1", "time forfeit"),
+             Game("a", "b", 0.0, "2", "time forfeit"), Game("a", "b", 1.0, "3", "normal")]
+    assert run.forfeits_by_player(games) == {"a": {"time forfeit": 2}, "b": {"abandoned": 1}}
+
+
+def test_the_fit_note_counts_only_pairings_that_have_a_prediction():
+    pairs = [{"predicted": 0.6, "off": True}, {"predicted": 0.5, "off": False}, {"predicted": None, "off": False}]
+    assert run.fit_note(pairs).startswith("Fit check: 1 of 2 pairings")
+    assert run.fit_note(pairs).endswith("About 1 in 20 does that by chance.")
+    most = [{"predicted": 0.6, "off": True}] * 3 + [{"predicted": 0.5, "off": False}]
+    assert run.fit_note(most).endswith("That is far more than chance gives, so read the ratings with care.")
+    assert run.scale_note({}) == "" and "Above this scale" in run.scale_note({"above": ["z"]})

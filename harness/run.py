@@ -40,6 +40,8 @@ from harness.players import ROOT, Player, load as load_player
 RUNS = ROOT / "runs"
 RESULTS = ROOT / "results"
 FORFEITS = ("time forfeit", "illegal move", "abandoned", "disconnect", "timeout", "stall", "unterminated")
+FORFEIT_WORDS = {"time forfeit": "on time", "illegal move": "by an illegal move", "abandoned": "by crashing or leaving",
+                 "disconnect": "by crashing or leaving", "stall": "by not answering", "timeout": "by not answering"}
 
 
 class PlayersFailed(Exception):
@@ -84,10 +86,27 @@ def _json_number(value: float | None):
     return "inf" if value > 0 else "-inf"
 
 
+def forfeits_by_player(games: list[fit.Game]) -> dict[str, dict[str, int]]:
+    """Who lost games by forfeit, and how: by crashing or leaving, on time, or with an illegal move."""
+    found: dict[str, Counter] = {}
+    for g in games:
+        if g.termination in FORFEITS and g.score != 0.5:
+            loser = g.black if g.score == 1.0 else g.white
+            found.setdefault(loser, Counter())[g.termination] += 1
+    return {player: dict(sorted(reasons.items())) for player, reasons in sorted(found.items())}
+
+
 def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, results_dir: Path,
             concurrency: int, machine: str = "laptop", commit: str = "unknown", resamples: int = 1000,
-            report: Callable[[str], None] = print, **paths) -> dict:
-    """Smoke-test, play, fit and chart one match. Returns the result that was written to `ratings.json`."""
+            report: Callable[[str], None] = print, fit_commit: str | None = None, **paths) -> dict:
+    """Smoke-test, play, fit and chart one match. Returns the result that was written to `ratings.json`.
+
+    Players the anchor trades points with, directly or through others, are
+    rated. A player that took no point off them, or dropped none to them, is
+    listed as off the scale, because the size of that gap cannot be measured.
+    `commit` is the code the games were played with, and `fit_commit` the code
+    that fitted them, when a run was picked up again later.
+    """
     async def smoke_all():          # one at a time: a player that starts slowly on a busy machine can look broken
         return [await smoke.check(p, probe_nodes=False) for p in players]
     failed = [r for r in asyncio.run(smoke_all()) if not r.ok]
@@ -103,52 +122,102 @@ def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, res
     endings = Counter(g.termination or "unknown" for g in games)
     anchor, anchor_rating = anchor_of(match, players)
     result = {
-        "run_id": run_id, "match": match.name, "stage": match.stage, "commit": commit, "machine": machine,
+        "run_id": run_id, "match": match.name, "stage": match.stage, "commit": commit,
+        "fit_commit": fit_commit or commit, "machine": machine,
         "concurrency": concurrency, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
         "seconds": round(seconds, 1), "time_control": match.time_control, "max_moves": match.max_moves,
         "book": match.book, "seed": match.seed, "openings": match.openings,
         "games": len(games), "games_planned": match.games, "endings": dict(sorted(endings.items())),
         "forfeits": sum(n for reason, n in endings.items() if reason in FORFEITS),
-        "anchor": {"player": anchor, "rating": anchor_rating},
-        "pairs": fit.head_to_head(games), "resamples": resamples, "rated": False, "problems": [], "ratings": [],
+        "forfeits_by_player": forfeits_by_player(games),
+        "anchor": {"player": anchor, "rating": anchor_rating}, "resamples": resamples,
+        **rated_part(games, anchor, anchor_rating, {p.name: p.kind for p in players},
+                     {p.name: float(p.published["rating"]) for p in players if p.published}, resamples, match.seed),
     }
-    try:
-        ratings = fit.rate(games, anchor, anchor_rating, resamples=resamples, seed=match.seed)
-    except fit.Unrateable as err:
-        result["problems"] = err.problems
-    else:
-        result["rated"] = True
-        kinds = {p.name: p.kind for p in players}
-        published = {p.name: float(p.published["rating"]) for p in players if p.published}
-        result["ratings"] = [{"player": r.player, "kind": kinds[r.player], "rating": r.rating,
-                              "low": _json_number(r.low), "high": _json_number(r.high),
-                              "published": published.get(r.player), "games": r.games, "points": r.points,
-                              "score": round(r.points / r.games, 4)} for r in ratings]
-        fitted = {r.player: r.rating for r in ratings}
-        checks = {(c["a"], c["b"]): c for c in fit.fit_check(games, fitted)}
-        for pair in result["pairs"]:
-            check = checks[pair["a"], pair["b"]]
-            pair.update(predicted=check["predicted"], standard_error=round(check["standard_error"], 4),
-                        off=check["off"])
-        result["pairs"] = [{**pair, "predicted": round(pair["predicted"], 4)}
-                           for pair in strongest_first(result["pairs"], fitted)]
+    if result["rated"]:
+        between = sum(pair["games"] for pair in result["pairs"] if pair["predicted"] is not None)
         subtitle = (f"95% intervals from resampled opening pairs. Anchored on {anchor} at {anchor_rating:.0f}. "
-                    f"{len(games):,} games at {match.time_control.replace('+', 's+')}s.")
-        plot.ratings_chart([{"player": r.player, "rating": r.rating, "low": r.low, "high": r.high} for r in ratings],
-                           results_dir / "ratings.png", f"Harness ratings: {match.name}", subtitle, published,
-                           note=fit_note(result["pairs"]))
+                    f"{between:,} games at {match.time_control.replace('+', 's+')}s.")
+        notes = [note for note in (scale_note(result["off_scale"]), fit_note(result["pairs"])) if note]
+        plot.ratings_chart([{"player": r["player"], "rating": r["rating"], "low": _number(r["low"]),
+                             "high": _number(r["high"])} for r in result["ratings"]],
+                           results_dir / "ratings.png", f"Harness ratings: {match.name}", subtitle,
+                           {r["player"]: r["published"] for r in result["ratings"] if r["published"] is not None},
+                           note="\n".join(notes))
     results_dir.mkdir(parents=True, exist_ok=True)
     (results_dir / "ratings.json").write_text(json.dumps(result, indent=1) + "\n")
     return result
 
 
+def _number(value) -> float | None:
+    """A rating bound as it was stored in JSON, back as a number."""
+    return None if value is None else float(value)
+
+
+def rated_part(games: list[fit.Game], anchor: str, anchor_rating: float, kinds: dict[str, str],
+               published: dict[str, float], resamples: int = 1000, seed: int = 0) -> dict:
+    """What the games say about strength: the ratings, who is off the scale, and every pairing with its fit check.
+
+    Players the anchor trades points with, directly or through others, are
+    rated from the games among them. The rest go in `off_scale`, and a pairing
+    that involves one of them gets no prediction.
+    """
+    part = {"pairs": fit.head_to_head(games), "rated": False, "problems": fit.problems(games), "off_scale": {},
+            "ratings": []}
+    names = {g.white for g in games} | {g.black for g in games}
+    scale = fit.on_the_scale(games, anchor) if anchor in names else {"rated": []}
+    if len(scale["rated"]) < 2:
+        return part
+    rated = set(scale["rated"])
+    inside = [g for g in games if g.white in rated and g.black in rated]
+    ratings = fit.rate(inside, anchor, anchor_rating, resamples=resamples, seed=seed)
+    part["rated"] = True
+    part["off_scale"] = {side: scale[side] for side in ("above", "below", "apart") if scale[side]}
+    part["ratings"] = [{"player": r.player, "kind": kinds.get(r.player, ""), "rating": r.rating,
+                        "low": _json_number(r.low), "high": _json_number(r.high),
+                        "published": published.get(r.player), "games": r.games, "points": r.points,
+                        "score": round(r.points / r.games, 4)} for r in ratings]
+    fitted = {r.player: r.rating for r in ratings}
+    checks = {(c["a"], c["b"]): c for c in fit.fit_check(inside, fitted)}
+    for pair in part["pairs"]:
+        check = checks.get((pair["a"], pair["b"]))
+        pair.update(predicted=check["predicted"] if check else None,
+                    standard_error=round(check["standard_error"], 4) if check else None,
+                    off=check["off"] if check else False)
+    order = {**fitted, **{p: math.inf for p in scale["above"]}, **{p: -math.inf for p in scale["below"] + scale["apart"]}}
+    part["pairs"] = [{**pair, "predicted": None if pair["predicted"] is None else round(pair["predicted"], 4)}
+                     for pair in strongest_first(part["pairs"], order)]
+    return part
+
+
 def fit_note(pairs: list[dict]) -> str:
     """One line on the fit check, or nothing when every pairing is within what chance allows."""
-    off = sum(1 for pair in pairs if pair.get("off"))
+    checked = [pair for pair in pairs if pair.get("predicted") is not None]
+    off = sum(1 for pair in checked if pair.get("off"))
     if not off:
         return ""
-    return (f"Fit check: {off} of {len(pairs)} pairings ended further from these ratings than chance allows, "
-            f"so read them with care.")
+    counted = f"Fit check: {off} of {len(checked)} pairings ended more than two standard errors from these ratings."
+    if off <= max(1, len(checked) // 10):
+        return counted + " About 1 in 20 does that by chance."
+    return counted + " That is far more than chance gives, so read the ratings with care."
+
+
+def _names(players: list[str]) -> str:
+    return players[0] if len(players) == 1 else ", ".join(players[:-1]) + " and " + players[-1]
+
+
+def scale_note(off_scale: dict) -> str:
+    """One line on the players that could not be put on the scale, or nothing when all of them are on it."""
+    parts = []
+    if off_scale.get("below"):
+        parts.append(f"Below this scale by a gap that cannot be measured: {_names(off_scale['below'])}, "
+                     f"who took no point off a rated player.")
+    if off_scale.get("above"):
+        parts.append(f"Above this scale by a gap that cannot be measured: {_names(off_scale['above'])}, "
+                     f"who dropped no point to a rated player.")
+    if off_scale.get("apart"):
+        parts.append(f"Not linked to this scale by any results: {_names(off_scale['apart'])}.")
+    return " ".join(parts)
 
 
 def strongest_first(pairs: list[dict], ratings: dict[str, float]) -> list[dict]:
@@ -158,7 +227,8 @@ def strongest_first(pairs: list[dict], ratings: dict[str, float]) -> list[dict]:
         if ratings[pair["a"]] < ratings[pair["b"]]:
             pair = {**pair, "a": pair["b"], "b": pair["a"], "wins": pair["losses"], "losses": pair["wins"],
                     "score": (pair["losses"] + pair["draws"] / 2) / pair["games"],
-                    "pentanomial": pair["pentanomial"][::-1], "predicted": 1 - pair["predicted"]}
+                    "pentanomial": pair["pentanomial"][::-1],
+                    "predicted": None if pair["predicted"] is None else 1 - pair["predicted"]}
         turned.append(pair)
     return sorted(turned, key=lambda pair: (-ratings[pair["a"]], -ratings[pair["b"]]))
 
@@ -175,6 +245,8 @@ def summary(result: dict) -> str:
                         for reason, n in result["endings"].items())
     lines.append(f"{result['games']} of {result['games_planned']} games in {result['seconds']:.0f}s. "
                  f"Endings: {endings}. Forfeits: {result['forfeits']}.")
+    for player, reasons in result.get("forfeits_by_player", {}).items():
+        lines.append(f"  {player} forfeited: " + ", ".join(f"{n} {FORFEIT_WORDS.get(r, r)}" for r, n in reasons.items()))
     if result["rated"]:
         signed = result["anchor"]["rating"] == 0
         rows = [("Player", "Rating", "95% interval", "Games", "Score")]
@@ -189,15 +261,18 @@ def summary(result: dict) -> str:
     for pair in result["pairs"]:
         row = (f"{pair['a']} v {pair['b']}", f"+{pair['wins']} ={pair['draws']} -{pair['losses']}",
                f"{pair['score'] * 100:.1f}%")
-        if result["rated"]:
+        if result["rated"] and pair["predicted"] is None:
+            row += ("", "", "")                             # one of the two is off the scale
+        elif result["rated"]:
             miss = f"{(pair['score'] - pair['predicted']) * 100:+.1f}".replace("-", "\u2212")
             row += (f"{pair['predicted'] * 100:.1f}%", miss, "off" if pair["off"] else "")
         rows.append(row)
     lines += ["", *_table(rows)]
     if not result["rated"]:
         lines += ["", "NOT RATED: " + " ".join(result["problems"])]
-    elif fit_note(result["pairs"]):
-        lines += ["", fit_note(result["pairs"])]
+    for note in (scale_note(result.get("off_scale", {})), fit_note(result["pairs"]) if result["rated"] else ""):
+        if note:
+            lines += ["", note]
     return "\n".join(lines)
 
 
@@ -208,6 +283,8 @@ def ledger_result(result: dict) -> dict:
         brief["ratings"] = {r["player"]: [round(r["rating"]), r["low"] if isinstance(r["low"], str) or r["low"] is None
                                            else round(r["low"]), r["high"] if isinstance(r["high"], str)
                                            or r["high"] is None else round(r["high"])] for r in result["ratings"]}
+        if result.get("off_scale"):
+            brief["off_scale"] = result["off_scale"]
     else:
         brief["not_rated"] = result["problems"]
     return brief
@@ -238,7 +315,14 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     run_dir.mkdir(parents=True, exist_ok=True)
     kept.write_text(args.match.read_text())
-    commit = git_commit()
+    commit, stamp = git_commit(), run_dir / "commit.txt"        # the code the games are played with
+    if args.resume:                                             # keep the commit the run started on
+        earlier = results_dir / "ratings.json"
+        played_with = (stamp.read_text().strip() if stamp.exists()
+                       else json.loads(earlier.read_text())["commit"] if earlier.exists() else commit)
+    else:
+        played_with = commit
+    stamp.write_text(played_with + "\n")
     concurrency = args.concurrency or default_concurrency()
     try:
         config = str(args.match.resolve().relative_to(ROOT))
@@ -251,8 +335,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[{match.name}] run {run_id}: {match.games} games in {len(match.pairings)} pairings, "
           f"{concurrency} at a time, on {args.machine}")
     try:
-        result = execute(match, players, run_id, run_dir, results_dir, concurrency,
-                         machine=args.machine, commit=commit, resamples=args.resamples)
+        result = execute(match, players, run_id, run_dir, results_dir, concurrency, machine=args.machine,
+                         commit=played_with, fit_commit=commit, resamples=args.resamples)
     except PlayersFailed as err:
         print(f"No games played. {err}", file=sys.stderr)
         if not args.scratch:

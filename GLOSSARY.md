@@ -126,6 +126,13 @@ _Avoid_: PGN (when the per-move data matters), log
 The range a rating would plausibly fall in if the match were played again, at 95%. A side can have no limit when too few results pin it down.
 _Avoid_: Error bar (for the concept), margin, plus or minus
 
+**Off the scale**:
+Said of a player that took no point off the rated players, or dropped none to them. The direction of the gap is known and its size is not, so the player gets no rating.
+_Avoid_: Unrated (which also covers players that have not played), infinite rating
+
+**Bridge player**:
+A player of a strength between two groups that never traded points, added so that the gap between them can be measured.
+
 **Fit check**:
 The comparison, pairing by pairing, of the score the ratings predict with the score that happened. It shows when one rating per player does not describe a pool, which an interval cannot show.
 _Avoid_: Goodness of fit, residuals

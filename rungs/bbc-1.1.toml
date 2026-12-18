@@ -2,7 +2,7 @@ name = "bbc-1.1"
 kind = "reference"
 cmd = "tools/bin/bbc-1.1"
 published = { list = "CCRL Blitz, 1 CPU", rating = 2018, error = 17, dated = "2026-12-12" }
-notes = "On macOS it is compiled through a small header that renames the C library's time(), because BBC has a global variable of that name. On Linux it compiles unchanged. It lists its Hash option only in a banner it prints as it starts, not in its reply to `uci`, so the smoke test starts it again before believing the option is missing."
+notes = "On macOS it is compiled through a small header that renames the C library's time(), because BBC has a global variable of that name. On Linux it compiles unchanged. It lists its Hash option only in a banner it prints as it starts, not in its reply to `uci`, so the smoke test starts it again before believing the option is missing. In the Stage 0 pool run it lost 7 of its 400 games on time, each by 1 to 3 milliseconds. Matches after that run allow a 10 millisecond margin."
 
 [options]
 Hash = 16

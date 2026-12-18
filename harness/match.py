@@ -29,7 +29,7 @@ BOOKS = ROOT / "tools" / "books"
 MATCHES = ROOT / "matches"
 
 KEYS = {"name", "stage", "players", "openings", "book", "time_control", "max_moves", "seed",
-        "anchor", "anchor_rating", "neighbours", "notes"}
+        "anchor", "anchor_rating", "neighbours", "time_margin_ms", "notes"}
 FINISHED = re.compile(r"^Finished game (\d+) \((.+) vs (.+)\): (\S+) \{(.*)\}")
 FORFEIT = re.compile(r"loses on time|illegal move|disconnects|stalls")
 
@@ -47,6 +47,7 @@ class Match:
     anchor: str | None = None   # the player whose rating is fixed; the first player if not given
     anchor_rating: float | None = None
     neighbours: int | None = None   # each player meets only the players this many places either side of it
+    time_margin_ms: int = 0         # how far a move may overrun the clock before it counts as a loss on time
 
     @property
     def pairings(self) -> list[tuple[str, str]]:
@@ -84,7 +85,11 @@ def parse(text: str, name: str) -> Match:
     neighbours = data.get("neighbours")
     if neighbours is not None and (not isinstance(neighbours, int) or neighbours < 1):
         raise ValueError(f"match {name}: neighbours must be a whole number of at least 1")
-    fields = {k: data[k] for k in ("time_control", "max_moves", "seed", "anchor_rating", "neighbours") if k in data}
+    margin = data.get("time_margin_ms", 0)
+    if not isinstance(margin, int) or margin < 0:
+        raise ValueError(f"match {name}: time_margin_ms must be a whole number of 0 or more")
+    fields = {k: data[k] for k in ("time_control", "max_moves", "seed", "anchor_rating", "neighbours",
+                                   "time_margin_ms") if k in data}
     return Match(name=name, stage=str(data["stage"]), players=players, openings=data["openings"],
                  book=book, anchor=anchor, **fields)
 
@@ -105,7 +110,8 @@ def command(match: Match, pair: list[Player], pgn: Path, concurrency: int,
             args.append("args=" + " ".join(rest))
         for option, value in player.options.items():
             args.append(f"option.{option}={str(value).lower() if isinstance(value, bool) else value}")
-    args += ["-each", f"tc={match.time_control}", "proto=uci",
+    margin = [f"timemargin={match.time_margin_ms}"] if match.time_margin_ms else []
+    args += ["-each", f"tc={match.time_control}", *margin, "proto=uci",
              "-openings", f"file={books / match.book}", f"format={match.book.rsplit('.', 1)[1]}", "order=random",
              "-srand", str(match.seed),
              "-rounds", str(match.openings), "-games", "2",

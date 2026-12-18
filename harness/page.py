@@ -106,11 +106,14 @@ def pairings_table(result: dict) -> str:
             ("Miss, in points", True), ("", False)]
     rows, marked = [], []
     for pair in result["pairs"]:
-        miss = f"{(pair['score'] - pair['predicted']) * 100:+.1f}".replace("-", MINUS)
-        rows.append([f"{escape(pair['a'])} v {escape(pair['b'])}",
-                     f"+{pair['wins']} ={pair['draws']} {MINUS}{pair['losses']}",
-                     _percent(pair["score"]), _percent(pair["predicted"]), miss,
-                     "further than chance allows" if pair["off"] else ""])
+        row = [f"{escape(pair['a'])} v {escape(pair['b'])}",
+               f"+{pair['wins']} ={pair['draws']} {MINUS}{pair['losses']}", _percent(pair["score"])]
+        if pair["predicted"] is None:                       # one of the two is off the scale
+            row += ["", "", "not on the scale"]
+        else:
+            miss = f"{(pair['score'] - pair['predicted']) * 100:+.1f}".replace("-", MINUS)
+            row += [_percent(pair["predicted"]), miss, "further than chance allows" if pair["off"] else ""]
+        rows.append(row)
         marked.append(pair["off"])
     return _table(head, rows, marked)
 
@@ -119,7 +122,10 @@ def details(result: dict) -> str:
     endings = ", ".join(f"{n:,} {'at the move cap' if reason == 'adjudication' else escape(reason)}"
                         for reason, n in result["endings"].items())
     items = [
-        ("Games", f"{result['games']:,} of {result['games_planned']:,} planned, in {len(result['pairs'])} pairings"),
+        ("Games", f"{result['games']:,} of {result['games_planned']:,} planned, in {len(result['pairs'])} pairings. "
+                  f"The Games column above counts only games between rated players."
+                  if result.get("off_scale") else
+                  f"{result['games']:,} of {result['games_planned']:,} planned, in {len(result['pairs'])} pairings"),
         ("Time control", f"{escape(result['time_control'].replace('+', ' seconds plus '))} seconds a move, "
                          f"one thread each"),
         ("Openings", f"{result['openings']} for each pairing from <code>{escape(result['book'])}</code>, "
@@ -127,21 +133,57 @@ def details(result: dict) -> str:
         ("Move cap", f"a game is called a draw after {result['max_moves']} moves. "
                      f"No game is stopped on an evaluation."),
         ("Endings", endings),
-        ("Forfeits", f"{result['forfeits']:,} (losses on time, illegal moves and crashes)"),
+        ("Forfeits", forfeits(result)),
         ("Scale", f"fixed by <code>{escape(result['anchor']['player'])}</code> at "
                   f"{result['anchor']['rating']:.0f}"),
         ("Machine", f"<code>{escape(result['machine'])}</code>, {result['concurrency']} games at a time, "
                     f"{_duration(result['seconds'])} of play"),
-        ("Run", f"<code>{escape(result['run_id'])}</code> at commit <code>{escape(result['commit'])}</code>"),
+        ("Run", f"<code>{escape(result['run_id'])}</code> at commit <code>{escape(result['commit'])}</code>"
+                + (f", fitted at commit <code>{escape(result['fit_commit'])}</code>"
+                   if result.get("fit_commit") not in (None, result["commit"]) else "")),
     ]
     return "<dl>" + "".join(f"<dt>{escape(k)}</dt><dd>{v}</dd>" for k, v in items) + "</dl>"
 
 
+def forfeits(result: dict) -> str:
+    """How many games ended in a forfeit, and who lost them."""
+    if not result["forfeits"]:
+        return "0 (losses on time, illegal moves and crashes)"
+    words = {"time forfeit": "on time", "illegal move": "by an illegal move", "abandoned": "by crashing or leaving"}
+    who = "; ".join(f"<code>{escape(player)}</code> " + ", ".join(f"{n} {words.get(r, escape(r))}"
+                                                                    for r, n in reasons.items())
+                    for player, reasons in result.get("forfeits_by_player", {}).items())
+    return f"{result['forfeits']:,}, each counted as a loss" + (f": {who}" if who else "")
+
+
+def off_scale(result: dict) -> str:
+    """A paragraph on the players that could not be put on the scale, or nothing."""
+    found = result.get("off_scale") or {}
+    if not found:
+        return ""
+    def names(players):
+        coded = [f"<code>{escape(p)}</code>" for p in players]
+        return coded[0] if len(coded) == 1 else ", ".join(coded[:-1]) + " and " + coded[-1]
+    parts = []
+    if found.get("below"):
+        parts.append(f"{names(found['below'])} took no point off a rated player, so they sit below the scale by a "
+                     f"gap whose size cannot be measured.")
+    if found.get("above"):
+        parts.append(f"{names(found['above'])} dropped no point to a rated player, so they sit above the scale by a "
+                     f"gap whose size cannot be measured.")
+    if found.get("apart"):
+        parts.append(f"{names(found['apart'])} have no chain of results that links them to the rated players.")
+    return ("<p><strong>Not on the scale.</strong> " + " ".join(parts) + " A rating needs points traded in both "
+            "directions. Putting these players on the scale takes a bridge: players of a strength in between.</p>")
+
+
 def render(result: dict, chart: str = "ratings.png") -> str:
     """The page as HTML text. `chart` is the path of the chart image, relative to the page."""
-    off = sum(1 for pair in result["pairs"] if pair["off"])
-    total = len(result["pairs"])
-    verdict = (f"{off} of {total} pairings are marked." if off else f"None of the {total} pairings is marked.")
+    checked = [pair for pair in result["pairs"] if pair["predicted"] is not None]
+    off = sum(1 for pair in checked if pair["off"])
+    total = len(checked)
+    verdict = (f"None of the {total} pairings is marked." if not off else
+               f"{off} of {total} pairings {'is' if off == 1 else 'are'} marked. About 1 in 20 would be by chance.")
     has_published = any(r.get("published") is not None for r in result["ratings"])
     published = ("" if not has_published else
                  "<p>The published ratings are from the CCRL Blitz list for one CPU, which uses a slower time "
@@ -164,6 +206,7 @@ run <code>{escape(result['run_id'])}</code>, which started {escape(result['start
 <h2>Ratings</h2>
 <figure><img src="{escape(chart)}" alt="Chart of each player's Harness Elo with its 95% interval"></figure>
 {ratings_table(result)}
+{off_scale(result)}
 <p>Harness Elo is this pool's own scale. It is not a human rating or a rating from any website. A 95% interval is the range a rating would plausibly fall in if the match were played again. It comes from
 refitting {result.get('resamples', 1000):,} resampled copies of the results, where the unit resampled is an
 opening pair: the two games two players played from one opening.</p>

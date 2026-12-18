@@ -17,7 +17,7 @@ def test_parse_fills_in_the_defaults():
     m = match.parse(GOOD, "m")
     assert m.players == ("a", "b", "c") and m.openings == 5 and m.stage == "0"
     assert (m.book, m.time_control, m.max_moves, m.seed) == ("8moves_v3.pgn", "10+0.1", 300, 1)
-    assert m.anchor is None and m.anchor_rating is None and m.neighbours is None
+    assert m.anchor is None and m.anchor_rating is None and m.neighbours is None and m.time_margin_ms == 0
 
 
 def test_games_counts_every_pair_twice_per_opening():
@@ -46,6 +46,7 @@ def test_everyone_meets_unless_the_match_names_a_reach():
     (("openings = 5", 'openings = 5\nanchor = "z"'), "not one of the players"),
     (("openings = 5", "openings = 5\nrounds = 3"), "unknown keys"),
     (("openings = 5", "openings = 5\nneighbours = 0"), "neighbours must be"),
+    (("openings = 5", "openings = 5\ntime_margin_ms = -1"), "time_margin_ms must be"),
     (('stage = "0"\n', ""), "missing 'stage'"),
 ])
 def test_bad_matches_are_rejected(change, message):
@@ -75,6 +76,24 @@ def test_command_describes_the_players_and_the_rules(tmp_path):
     assert "-rounds 5 -games 2 -concurrency 3 -maxmoves 120 -recover" in text
     assert f"-pgnout file={tmp_path / 'out.pgn'} nodes=true" in text
     assert "-draw" not in args and "-resign" not in args      # no evaluation-based adjudication
+
+
+def test_a_time_margin_is_passed_on_only_when_the_match_sets_one(tmp_path):
+    players = [Player("a", "reference", ("bin/a",)), Player("b", "reference", ("bin/b",))]
+    plain = match.parse(GOOD.replace('"a", "b", "c"', '"a", "b"'), "m")
+    assert not any("timemargin" in arg for arg in match.command(plain, players, tmp_path / "o.pgn", 1))
+    eased = match.parse(GOOD.replace('"a", "b", "c"', '"a", "b"') + "time_margin_ms = 10\n", "m")
+    assert "-each tc=10+0.1 timemargin=10 proto=uci" in " ".join(match.command(eased, players, tmp_path / "o.pgn", 1))
+
+
+# Matches played before the time margin became a rule. Their files stay as they were played.
+BEFORE_THE_MARGIN = {"first-slice", "pipeline-check", "weak-anchors", "stage0-pool"}
+
+
+def test_every_later_match_file_sets_the_time_margin():
+    for path in sorted(match.MATCHES.glob("*.toml")):
+        if path.name.removesuffix(".toml") not in BEFORE_THE_MARGIN:
+            assert match.load(path).time_margin_ms == 10, path.name
 
 
 def test_progress_counts_games_and_forfeits():
