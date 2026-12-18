@@ -27,6 +27,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib import patheffects  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 from harness.players import ROOT
@@ -123,6 +124,45 @@ def _short(player: str) -> str:
     return f"depth {found.group(1)}" if found else player
 
 
+def _overlap(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _label(ax, fig, points: list[dict]) -> None:
+    """Name every point, each label in the first free place: right of its mark, left of it, or lower right.
+
+    A place is free when the label would cover no other point's mark and no
+    label already placed. The ladder's own players are placed first. Boxes are
+    in screen points, as (left, bottom, right, top).
+    """
+    def at(p):
+        x, y = ax.transData.transform((p["nodes_per_move"], p["rating"])) * 72 / fig.dpi
+        return float(x), float(y)
+
+    def half(p):                                            # half the width of a point's mark
+        return 9.0 if p["kind"] == "ladder" else 5.5
+
+    marks = {p["player"]: (at(p)[0] - half(p), at(p)[1] - half(p), at(p)[0] + half(p), at(p)[1] + half(p))
+             for p in points}
+    taken: list[tuple[float, float, float, float]] = []
+    halo = [patheffects.withStroke(linewidth=3, foreground=SURFACE)]
+    for p in sorted(points, key=lambda p: (p["kind"] != "ladder", -p["rating"])):
+        text = _short(p["player"])
+        x, y = at(p)
+        width, gap = 5.0 * len(text), half(p) + 3
+        tries = [(gap, 0.0, "left"), (-gap, 0.0, "right")] + [(gap, -10.0 * step, "left") for step in range(1, 12)]
+        for dx, dy, align in tries:
+            left = x + dx if align == "left" else x + dx - width
+            box = (left, y + dy - 5, left + width, y + dy + 5)
+            others = [mark for name, mark in marks.items() if name != p["player"]]
+            if not any(_overlap(box, other) for other in others + taken):
+                break
+        taken.append(box)
+        ax.annotate(text, (p["nodes_per_move"], p["rating"]), xytext=(dx, dy - 3), textcoords="offset points",
+                    ha=align, color=TEXT, fontsize=8.5, zorder=6, path_effects=halo,
+                    fontweight="bold" if p["kind"] == "ladder" else "normal")
+
+
 def chart(points: list[dict], path: Path, subtitle: str = "", note: str = "") -> Path:
     """Draw Harness Elo against nodes per move, with the frontier as a staircase, and save it as a PNG."""
     fig, ax = plt.subplots(figsize=(8.6, 6.0), dpi=200)
@@ -154,15 +194,7 @@ def chart(points: list[dict], path: Path, subtitle: str = "", note: str = "") ->
     ax.set_xlim(low / 2.5, high * 12)                       # room on the right for the labels
     ax.set_ylim(min(p["rating"] for p in points) - 250, max(p["rating"] for p in points) + 200)
     fig.canvas.draw()
-    placed: list[tuple[float, float]] = []                  # where labels already sit, in screen points
-    for p in sorted(points, key=lambda p: -p["rating"]):    # a label that would sit on another moves down
-        x, y = ax.transData.transform((p["nodes_per_move"], p["rating"])) * 72 / fig.dpi
-        drop = -3.0
-        while any(abs(x - px) < 95 and abs(y + drop - py) < 10 for px, py in placed):
-            drop -= 10.0
-        placed.append((x, y + drop))
-        ax.annotate(_short(p["player"]), (p["nodes_per_move"], p["rating"]), xytext=(8, drop),
-                    textcoords="offset points", color=TEXT, fontsize=8.5, zorder=5)
+    _label(ax, fig, points)
     ax.set_xlabel("Nodes searched per move, as each player reports them (log scale)", color=MUTED, fontsize=9)
     ax.set_ylabel("Harness Elo", color=MUTED, fontsize=9)
     ax.tick_params(axis="both", which="both", colors=MUTED, labelsize=9, length=0)

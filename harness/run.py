@@ -174,15 +174,7 @@ def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, res
                      {p.name: float(p.published["rating"]) for p in everyone if p.published}, resamples, match.seed),
     }
     if result["rated"]:
-        between = sum(pair["games"] for pair in result["pairs"] if pair["predicted"] is not None)
-        subtitle = (f"95% intervals from resampled opening pairs. Anchored on {anchor} at {anchor_rating:.0f}. "
-                    f"{between:,} games at {match.time_control.replace('+', 's+')}s.")
-        notes = [note for note in (scale_note(result["off_scale"]), fit_note(result["pairs"])) if note]
-        plot.ratings_chart([{"player": r["player"], "rating": r["rating"], "low": _number(r["low"]),
-                             "high": _number(r["high"])} for r in result["ratings"]],
-                           results_dir / "ratings.png", f"Harness ratings: {match.name}", subtitle,
-                           {r["player"]: r["published"] for r in result["ratings"] if r["published"] is not None},
-                           note="\n".join(notes))
+        draw_ratings(result, results_dir / "ratings.png")
     results_dir.mkdir(parents=True, exist_ok=True)
     (results_dir / "ratings.json").write_text(json.dumps(result, indent=1) + "\n")
     return result
@@ -191,6 +183,20 @@ def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, res
 def _number(value) -> float | None:
     """A rating bound as it was stored in JSON, back as a number."""
     return None if value is None else float(value)
+
+
+def draw_ratings(result: dict, path: Path) -> Path:
+    """Draw the ratings chart of a rated result, as stored in `ratings.json`."""
+    between = sum(pair["games"] for pair in result["pairs"] if pair["predicted"] is not None)
+    anchor = result["anchor"]
+    subtitle = (f"95% intervals from resampled opening pairs. Anchored on {anchor['player']} at "
+                f"{anchor['rating']:.0f}. {between:,} games at {result['time_control'].replace('+', 's+')}s.")
+    notes = [note for note in (scale_note(result["off_scale"]), fit_note(result["pairs"])) if note]
+    rows = [{"player": r["player"], "kind": r.get("kind", ""), "rating": r["rating"], "low": _number(r["low"]),
+             "high": _number(r["high"])} for r in result["ratings"]]
+    published = {r["player"]: r["published"] for r in result["ratings"] if r["published"] is not None}
+    return plot.ratings_chart(rows, path, f"Harness ratings: {result['match']}", subtitle, published,
+                              note="\n".join(notes))
 
 
 def rated_part(games: list[fit.Game], anchor: str, anchor_rating: float, kinds: dict[str, str],
