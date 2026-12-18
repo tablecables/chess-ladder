@@ -42,7 +42,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] First frontier chart: Harness Elo against nodes searched per move, from the per-move records of the pool and bridge games. It is on the results page and in the readme. (agent)
 - [x] Lesson logs and guesses are private from 2026-12-18: `learning/` is out of git and the ledger carries no guesses. (agent)
 - [ ] Replace Blunders 0.1.0, which crashed in 6 of its 400 games, with a sturdier engine of similar strength. (agent)
-- [ ] Stage 0 note: a draft is in the notes vault's inbox as `chess-ladder-stage-0-note.md`. Colin reviews it, puts the last section in his own words and files it. (Colin)
+- [ ] Stage 0 note: a draft is in the private notes vault. Colin reviews it, puts the last section in his own words and keeps it there for the blog post. (Colin)
 - [x] The whole history is checked: one identity on every commit, and no private names, paths or keys. One stray engine profile file from commit `ccf70bb` stays in the history. It holds no readable text, and removing it would change the commit ids that the ledger records for every run. (agent)
 - [x] The repo is public: https://github.com/tablecables/chess-ladder, since 2026-12-17. Later commits are pushed only on Colin's word. (agent)
 
