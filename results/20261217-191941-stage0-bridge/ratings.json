@@ -1,0 +1,977 @@
+{
+ "run_id": "20261217-191941-stage0-bridge",
+ "match": "stage0-bridge",
+ "stage": "0",
+ "commit": "5332e77",
+ "fit_commit": "0c97f0a",
+ "machine": "laptop",
+ "concurrency": 8,
+ "started": "2026-12-18T00:19:41Z",
+ "seconds": 1014.2,
+ "time_control": "10+0.1",
+ "max_moves": 300,
+ "book": "8moves_v3.pgn",
+ "seed": 1,
+ "openings": 50,
+ "games": 1500,
+ "games_planned": 1500,
+ "endings": {
+  "abandoned": 1,
+  "normal": 1499
+ },
+ "forfeits": 1,
+ "forfeits_by_player": {
+  "blunders-0.1.0": {
+   "abandoned": 1
+  }
+ },
+ "included": [
+  {
+   "run_id": "20261217-164843-stage0-pool",
+   "games": 2700
+  }
+ ],
+ "anchor": {
+  "player": "blunder-8.5.5",
+  "rating": 2662.0
+ },
+ "resamples": 1000,
+ "pairs": [
+  {
+   "a": "stockfish-19",
+   "b": "ethereal-12.75",
+   "games": 100,
+   "wins": 79,
+   "draws": 21,
+   "losses": 0,
+   "score": 0.895,
+   "pentanomial": [
+    0,
+    0,
+    1,
+    19,
+    30
+   ],
+   "predicted": 0.8995,
+   "standard_error": 0.02,
+   "off": false
+  },
+  {
+   "a": "stockfish-19",
+   "b": "weiss-1.3",
+   "games": 100,
+   "wins": 98,
+   "draws": 2,
+   "losses": 0,
+   "score": 0.99,
+   "pentanomial": [
+    0,
+    0,
+    0,
+    2,
+    48
+   ],
+   "predicted": 0.9855,
+   "standard_error": 0.0096,
+   "off": false
+  },
+  {
+   "a": "ethereal-12.75",
+   "b": "weiss-1.3",
+   "games": 100,
+   "wins": 81,
+   "draws": 18,
+   "losses": 1,
+   "score": 0.9,
+   "pentanomial": [
+    0,
+    0,
+    4,
+    12,
+    34
+   ],
+   "predicted": 0.8835,
+   "standard_error": 0.0241,
+   "off": false
+  },
+  {
+   "a": "ethereal-12.75",
+   "b": "weiss-1.0",
+   "games": 100,
+   "wins": 88,
+   "draws": 12,
+   "losses": 0,
+   "score": 0.94,
+   "pentanomial": [
+    0,
+    0,
+    1,
+    10,
+    39
+   ],
+   "predicted": 0.961,
+   "standard_error": 0.0134,
+   "off": false
+  },
+  {
+   "a": "weiss-1.3",
+   "b": "weiss-1.0",
+   "games": 100,
+   "wins": 68,
+   "draws": 26,
+   "losses": 6,
+   "score": 0.81,
+   "pentanomial": [
+    0,
+    0,
+    7,
+    24,
+    19
+   ],
+   "predicted": 0.7649,
+   "standard_error": 0.0339,
+   "off": false
+  },
+  {
+   "a": "weiss-1.3",
+   "b": "blunder-8.5.5",
+   "games": 100,
+   "wins": 83,
+   "draws": 16,
+   "losses": 1,
+   "score": 0.91,
+   "pentanomial": [
+    0,
+    0,
+    1,
+    16,
+    33
+   ],
+   "predicted": 0.9341,
+   "standard_error": 0.0169,
+   "off": false
+  },
+  {
+   "a": "weiss-1.0",
+   "b": "blunder-8.5.5",
+   "games": 100,
+   "wins": 76,
+   "draws": 17,
+   "losses": 7,
+   "score": 0.845,
+   "pentanomial": [
+    0,
+    1,
+    7,
+    14,
+    28
+   ],
+   "predicted": 0.8133,
+   "standard_error": 0.0331,
+   "off": false
+  },
+  {
+   "a": "weiss-1.0",
+   "b": "stash-19.0",
+   "games": 100,
+   "wins": 89,
+   "draws": 8,
+   "losses": 3,
+   "score": 0.93,
+   "pentanomial": [
+    0,
+    0,
+    3,
+    8,
+    39
+   ],
+   "predicted": 0.9377,
+   "standard_error": 0.0196,
+   "off": false
+  },
+  {
+   "a": "blunder-8.5.5",
+   "b": "stash-19.0",
+   "games": 100,
+   "wins": 68,
+   "draws": 21,
+   "losses": 11,
+   "score": 0.785,
+   "pentanomial": [
+    1,
+    0,
+    13,
+    13,
+    23
+   ],
+   "predicted": 0.7755,
+   "standard_error": 0.0349,
+   "off": false
+  },
+  {
+   "a": "blunder-8.5.5",
+   "b": "stash-17.0",
+   "games": 100,
+   "wins": 85,
+   "draws": 11,
+   "losses": 4,
+   "score": 0.905,
+   "pentanomial": [
+    0,
+    0,
+    4,
+    11,
+    35
+   ],
+   "predicted": 0.9068,
+   "standard_error": 0.0239,
+   "off": false
+  },
+  {
+   "a": "stash-19.0",
+   "b": "stash-17.0",
+   "games": 100,
+   "wins": 73,
+   "draws": 10,
+   "losses": 17,
+   "score": 0.78,
+   "pentanomial": [
+    2,
+    2,
+    12,
+    6,
+    28
+   ],
+   "predicted": 0.7381,
+   "standard_error": 0.041,
+   "off": false
+  },
+  {
+   "a": "stash-19.0",
+   "b": "bbc-1.1",
+   "games": 100,
+   "wins": 80,
+   "draws": 8,
+   "losses": 12,
+   "score": 0.84,
+   "pentanomial": [
+    0,
+    2,
+    10,
+    6,
+    32
+   ],
+   "predicted": 0.8801,
+   "standard_error": 0.0292,
+   "off": false
+  },
+  {
+   "a": "stash-17.0",
+   "b": "bbc-1.1",
+   "games": 100,
+   "wins": 63,
+   "draws": 14,
+   "losses": 23,
+   "score": 0.7,
+   "pentanomial": [
+    0,
+    5,
+    19,
+    7,
+    19
+   ],
+   "predicted": 0.7226,
+   "standard_error": 0.0407,
+   "off": false
+  },
+  {
+   "a": "stash-17.0",
+   "b": "rustic-alpha-3.0.0",
+   "games": 100,
+   "wins": 95,
+   "draws": 4,
+   "losses": 1,
+   "score": 0.97,
+   "pentanomial": [
+    0,
+    0,
+    2,
+    2,
+    46
+   ],
+   "predicted": 0.9073,
+   "standard_error": 0.0272,
+   "off": true
+  },
+  {
+   "a": "bbc-1.1",
+   "b": "rustic-alpha-3.0.0",
+   "games": 100,
+   "wins": 68,
+   "draws": 11,
+   "losses": 21,
+   "score": 0.735,
+   "pentanomial": [
+    2,
+    2,
+    15,
+    9,
+    22
+   ],
+   "predicted": 0.7897,
+   "standard_error": 0.0372,
+   "off": false
+  },
+  {
+   "a": "bbc-1.1",
+   "b": "rustic-alpha-1",
+   "games": 100,
+   "wins": 87,
+   "draws": 9,
+   "losses": 4,
+   "score": 0.915,
+   "pentanomial": [
+    0,
+    0,
+    4,
+    9,
+    37
+   ],
+   "predicted": 0.923,
+   "standard_error": 0.022,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-3.0.0",
+   "b": "rustic-alpha-1",
+   "games": 100,
+   "wins": 68,
+   "draws": 18,
+   "losses": 14,
+   "score": 0.77,
+   "pentanomial": [
+    0,
+    2,
+    16,
+    8,
+    24
+   ],
+   "predicted": 0.7613,
+   "standard_error": 0.037,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-3.0.0",
+   "b": "blunders-0.1.0",
+   "games": 100,
+   "wins": 89,
+   "draws": 6,
+   "losses": 5,
+   "score": 0.92,
+   "pentanomial": [
+    0,
+    0,
+    5,
+    6,
+    39
+   ],
+   "predicted": 0.9207,
+   "standard_error": 0.0241,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-1",
+   "b": "blunders-0.1.0",
+   "games": 100,
+   "wins": 71,
+   "draws": 11,
+   "losses": 18,
+   "score": 0.765,
+   "pentanomial": [
+    1,
+    2,
+    15,
+    7,
+    25
+   ],
+   "predicted": 0.7844,
+   "standard_error": 0.0376,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-1",
+   "b": "mufasa-0.2.1",
+   "games": 100,
+   "wins": 88,
+   "draws": 5,
+   "losses": 7,
+   "score": 0.905,
+   "pentanomial": [
+    1,
+    1,
+    4,
+    4,
+    40
+   ],
+   "predicted": 0.8849,
+   "standard_error": 0.0299,
+   "off": false
+  },
+  {
+   "a": "blunders-0.1.0",
+   "b": "rustic-alpha-1-depth-4",
+   "games": 100,
+   "wins": 63,
+   "draws": 19,
+   "losses": 18,
+   "score": 0.725,
+   "pentanomial": [
+    5,
+    3,
+    7,
+    12,
+    23
+   ],
+   "predicted": 0.6589,
+   "standard_error": 0.0421,
+   "off": false
+  },
+  {
+   "a": "blunders-0.1.0",
+   "b": "mufasa-0.2.1",
+   "games": 200,
+   "wins": 109,
+   "draws": 36,
+   "losses": 55,
+   "score": 0.635,
+   "pentanomial": [
+    7,
+    10,
+    36,
+    16,
+    31
+   ],
+   "predicted": 0.6788,
+   "standard_error": 0.0294,
+   "off": false
+  },
+  {
+   "a": "blunders-0.1.0",
+   "b": "one-ply",
+   "games": 100,
+   "wins": 100,
+   "draws": 0,
+   "losses": 0,
+   "score": 1.0,
+   "pentanomial": [
+    0,
+    0,
+    0,
+    0,
+    50
+   ],
+   "predicted": 0.9987,
+   "standard_error": 0.0037,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-1-depth-4",
+   "b": "mufasa-0.2.1",
+   "games": 100,
+   "wins": 45,
+   "draws": 15,
+   "losses": 40,
+   "score": 0.525,
+   "pentanomial": [
+    7,
+    6,
+    22,
+    5,
+    10
+   ],
+   "predicted": 0.5224,
+   "standard_error": 0.046,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-1-depth-4",
+   "b": "rustic-alpha-1-depth-3",
+   "games": 100,
+   "wins": 77,
+   "draws": 18,
+   "losses": 5,
+   "score": 0.86,
+   "pentanomial": [
+    0,
+    0,
+    6,
+    16,
+    28
+   ],
+   "predicted": 0.8034,
+   "standard_error": 0.0336,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-1-depth-4",
+   "b": "rustic-alpha-1-depth-2",
+   "games": 100,
+   "wins": 94,
+   "draws": 3,
+   "losses": 3,
+   "score": 0.955,
+   "pentanomial": [
+    0,
+    1,
+    2,
+    2,
+    45
+   ],
+   "predicted": 0.9482,
+   "standard_error": 0.0204,
+   "off": false
+  },
+  {
+   "a": "mufasa-0.2.1",
+   "b": "rustic-alpha-1-depth-3",
+   "games": 100,
+   "wins": 67,
+   "draws": 10,
+   "losses": 23,
+   "score": 0.72,
+   "pentanomial": [
+    2,
+    3,
+    16,
+    7,
+    22
+   ],
+   "predicted": 0.7889,
+   "standard_error": 0.0376,
+   "off": false
+  },
+  {
+   "a": "mufasa-0.2.1",
+   "b": "one-ply",
+   "games": 100,
+   "wins": 100,
+   "draws": 0,
+   "losses": 0,
+   "score": 1.0,
+   "pentanomial": [
+    0,
+    0,
+    0,
+    0,
+    50
+   ],
+   "predicted": 0.9972,
+   "standard_error": 0.0053,
+   "off": false
+  },
+  {
+   "a": "mufasa-0.2.1",
+   "b": "greedy-capture",
+   "games": 100,
+   "wins": 100,
+   "draws": 0,
+   "losses": 0,
+   "score": 1.0,
+   "pentanomial": [
+    0,
+    0,
+    0,
+    0,
+    50
+   ],
+   "predicted": 0.9987,
+   "standard_error": 0.0036,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-1-depth-3",
+   "b": "rustic-alpha-1-depth-2",
+   "games": 100,
+   "wins": 76,
+   "draws": 15,
+   "losses": 9,
+   "score": 0.835,
+   "pentanomial": [
+    0,
+    3,
+    7,
+    10,
+    30
+   ],
+   "predicted": 0.8174,
+   "standard_error": 0.0334,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-1-depth-3",
+   "b": "rustic-alpha-1-depth-1",
+   "games": 100,
+   "wins": 91,
+   "draws": 8,
+   "losses": 1,
+   "score": 0.95,
+   "pentanomial": [
+    0,
+    0,
+    2,
+    6,
+    42
+   ],
+   "predicted": 0.9799,
+   "standard_error": 0.0098,
+   "off": true
+  },
+  {
+   "a": "rustic-alpha-1-depth-2",
+   "b": "rustic-alpha-1-depth-1",
+   "games": 100,
+   "wins": 84,
+   "draws": 11,
+   "losses": 5,
+   "score": 0.895,
+   "pentanomial": [
+    0,
+    0,
+    5,
+    11,
+    34
+   ],
+   "predicted": 0.916,
+   "standard_error": 0.0222,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-1-depth-2",
+   "b": "one-ply",
+   "games": 100,
+   "wins": 100,
+   "draws": 0,
+   "losses": 0,
+   "score": 1.0,
+   "pentanomial": [
+    0,
+    0,
+    0,
+    0,
+    50
+   ],
+   "predicted": 0.9545,
+   "standard_error": 0.0208,
+   "off": true
+  },
+  {
+   "a": "rustic-alpha-1-depth-1",
+   "b": "one-ply",
+   "games": 100,
+   "wins": 35,
+   "draws": 65,
+   "losses": 0,
+   "score": 0.675,
+   "pentanomial": [
+    0,
+    0,
+    21,
+    23,
+    6
+   ],
+   "predicted": 0.6579,
+   "standard_error": 0.025,
+   "off": false
+  },
+  {
+   "a": "rustic-alpha-1-depth-1",
+   "b": "greedy-capture",
+   "games": 100,
+   "wins": 48,
+   "draws": 52,
+   "losses": 0,
+   "score": 0.74,
+   "pentanomial": [
+    0,
+    0,
+    14,
+    24,
+    12
+   ],
+   "predicted": 0.8081,
+   "standard_error": 0.0243,
+   "off": true
+  },
+  {
+   "a": "one-ply",
+   "b": "greedy-capture",
+   "games": 200,
+   "wins": 33,
+   "draws": 163,
+   "losses": 4,
+   "score": 0.5725,
+   "pentanomial": [
+    0,
+    2,
+    71,
+    23,
+    4
+   ],
+   "predicted": 0.6865,
+   "standard_error": 0.0171,
+   "off": true
+  },
+  {
+   "a": "one-ply",
+   "b": "random",
+   "games": 200,
+   "wins": 198,
+   "draws": 2,
+   "losses": 0,
+   "score": 0.995,
+   "pentanomial": [
+    0,
+    0,
+    0,
+    2,
+    98
+   ],
+   "predicted": 0.8476,
+   "standard_error": 0.0252,
+   "off": true
+  },
+  {
+   "a": "greedy-capture",
+   "b": "random",
+   "games": 200,
+   "wins": 28,
+   "draws": 172,
+   "losses": 0,
+   "score": 0.57,
+   "pentanomial": [
+    0,
+    0,
+    74,
+    24,
+    2
+   ],
+   "predicted": 0.7174,
+   "standard_error": 0.0175,
+   "off": true
+  }
+ ],
+ "rated": true,
+ "problems": [],
+ "off_scale": {},
+ "ratings": [
+  {
+   "player": "stockfish-19",
+   "kind": "reference",
+   "rating": 3855.211920014753,
+   "low": 3763.73715392331,
+   "high": 3966.1272821494995,
+   "published": 3792.0,
+   "games": 200,
+   "points": 188.5,
+   "score": 0.9425
+  },
+  {
+   "player": "ethereal-12.75",
+   "kind": "reference",
+   "rating": 3474.441796723988,
+   "low": 3396.754618439967,
+   "high": 3565.8992476571884,
+   "published": 3425.0,
+   "games": 300,
+   "points": 194.5,
+   "score": 0.6483
+  },
+  {
+   "player": "weiss-1.3",
+   "kind": "reference",
+   "rating": 3122.5245600184326,
+   "low": 3064.1518454915904,
+   "high": 3181.178735767602,
+   "published": 3138.0,
+   "games": 400,
+   "points": 183.0,
+   "score": 0.4575
+  },
+  {
+   "player": "weiss-1.0",
+   "kind": "reference",
+   "rating": 2917.5950075157325,
+   "low": 2868.2356392574975,
+   "high": 2968.832803940828,
+   "published": 2896.0,
+   "games": 400,
+   "points": 202.5,
+   "score": 0.5062
+  },
+  {
+   "player": "blunder-8.5.5",
+   "kind": "reference",
+   "rating": 2662.0,
+   "low": null,
+   "high": null,
+   "published": 2662.0,
+   "games": 400,
+   "points": 193.5,
+   "score": 0.4838
+  },
+  {
+   "player": "stash-19.0",
+   "kind": "reference",
+   "rating": 2446.6554760101462,
+   "low": 2388.3795221959317,
+   "high": 2496.414202292589,
+   "published": 2472.0,
+   "games": 400,
+   "points": 190.5,
+   "score": 0.4763
+  },
+  {
+   "player": "stash-17.0",
+   "kind": "reference",
+   "rating": 2266.6955435190775,
+   "low": 2192.294178142737,
+   "high": 2322.316347712289,
+   "published": 2296.0,
+   "games": 400,
+   "points": 198.5,
+   "score": 0.4963
+  },
+  {
+   "player": "bbc-1.1",
+   "kind": "reference",
+   "rating": 2100.3648334320187,
+   "low": 2017.4385005831368,
+   "high": 2165.5650857799556,
+   "published": 2018.0,
+   "games": 400,
+   "points": 211.0,
+   "score": 0.5275
+  },
+  {
+   "player": "rustic-alpha-3.0.0",
+   "kind": "reference",
+   "rating": 1870.4676058692905,
+   "low": 1779.7832918588513,
+   "high": 1942.747066383665,
+   "published": 1792.0,
+   "games": 400,
+   "points": 198.5,
+   "score": 0.4963
+  },
+  {
+   "player": "rustic-alpha-1",
+   "kind": "reference",
+   "rating": 1668.944805363323,
+   "low": 1566.8784556360306,
+   "high": 1754.365958211845,
+   "published": 1550.0,
+   "games": 400,
+   "points": 198.5,
+   "score": 0.4963
+  },
+  {
+   "player": "blunders-0.1.0",
+   "kind": "reference",
+   "rating": 1444.5700844933567,
+   "low": 1330.0148898429848,
+   "high": 1535.4992690155584,
+   "published": 1265.0,
+   "games": 600,
+   "points": 331.0,
+   "score": 0.5517
+  },
+  {
+   "player": "rustic-alpha-1-depth-4",
+   "kind": "bridge",
+   "rating": 1330.1639321727675,
+   "low": 1198.6673751640435,
+   "high": 1431.4669356877944,
+   "published": null,
+   "games": 400,
+   "points": 261.5,
+   "score": 0.6538
+  },
+  {
+   "player": "mufasa-0.2.1",
+   "kind": "reference",
+   "rating": 1314.620111439213,
+   "low": 1189.5327003334023,
+   "high": 1412.663722194295,
+   "published": 1089.0,
+   "games": 700,
+   "points": 402.0,
+   "score": 0.5743
+  },
+  {
+   "player": "rustic-alpha-1-depth-3",
+   "kind": "bridge",
+   "rating": 1085.6049324559278,
+   "low": 944.4640177876133,
+   "high": 1188.8810315346313,
+   "published": null,
+   "games": 400,
+   "points": 220.5,
+   "score": 0.5513
+  },
+  {
+   "player": "rustic-alpha-1-depth-2",
+   "kind": "bridge",
+   "rating": 825.2496290529173,
+   "low": 671.7886076975806,
+   "high": 938.339853402022,
+   "published": null,
+   "games": 400,
+   "points": 210.5,
+   "score": 0.5262
+  },
+  {
+   "player": "rustic-alpha-1-depth-1",
+   "kind": "bridge",
+   "rating": 410.1000962668759,
+   "low": 229.38626949334844,
+   "high": 535.2181206825576,
+   "published": null,
+   "games": 400,
+   "points": 157.0,
+   "score": 0.3925
+  },
+  {
+   "player": "one-ply",
+   "kind": "weak-anchor",
+   "rating": 296.517757014313,
+   "low": 117.6687662269685,
+   "high": 422.3416902920717,
+   "published": null,
+   "games": 800,
+   "points": 346.0,
+   "score": 0.4325
+  },
+  {
+   "player": "greedy-capture",
+   "kind": "weak-anchor",
+   "rating": 160.33594635929717,
+   "low": -18.593002322418897,
+   "high": 287.8299374433004,
+   "published": null,
+   "games": 600,
+   "points": 225.5,
+   "score": 0.3758
+  },
+  {
+   "player": "random",
+   "kind": "weak-anchor",
+   "rating": -1.5249976224988586,
+   "low": -180.72097150716058,
+   "high": 124.65797133844376,
+   "published": null,
+   "games": 400,
+   "points": 87.0,
+   "score": 0.2175
+  }
+ ]
+}
