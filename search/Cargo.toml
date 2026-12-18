@@ -1,0 +1,20 @@
+[package]
+name = "ladder-search"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "The chess ladder's search: one alpha-beta search, a choice of evaluators, and a UCI front end."
+publish = false
+
+[dependencies]
+# Legal move generation and the board. MIT licence, no dependencies of its own that reach the binary's interface.
+cozy-chess = "0.3.4"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+
+# The tests search whole trees with no pruning, which is too slow without optimisation.
+[profile.test]
+opt-level = 3

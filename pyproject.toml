@@ -16,7 +16,7 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = ["."]
 # The kernel tests are the learner's and may be failing mid-lesson. Run them with: uv run pytest kernels
-testpaths = ["harness", "anchors", "viewer", "lessons"]
+testpaths = ["harness", "anchors", "viewer", "lessons", "search"]
 
 [dependency-groups]
 dev = [

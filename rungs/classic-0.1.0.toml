@@ -1,0 +1,7 @@
+name = "classic-0.1.0"
+kind = "ladder"
+cmd = "tools/bin/ladder-search-0.1.0"
+notes = "Stage 1, the classic engine: the ladder's own search at version 0.1.0 with the hand-made piece-square evaluator. The search is alpha-beta with iterative deepening, quiescence, a transposition table and simple move ordering, and no pruning extras. Built by scripts/build_search.sh."
+
+[options]
+Hash = 16

@@ -1,0 +1,33 @@
+# Positions that the two searches, and the plain search in Python, are compared
+# on. Each line is a label, a position in FEN, and optionally the moves played
+# from it, separated by "|". The moves matter where a position coming round
+# again is the point.
+#
+# The first six after the start are the standard positions for checking move
+# generation, chosen for castling, en passant, promotions, pins and checks.
+
+start                   | rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+kiwipete                | r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1
+rook endgame with pins  | 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1
+promotions both ways    | r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1
+promotion with capture  | rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8
+quiet middlegame        | r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10
+castling both sides     | r3k2r/pppq1ppp/2npbn2/2b1p3/2B1P3/2NPBN2/PPPQ1PPP/R3K2R w KQkq - 6 8
+en passant on offer     | rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3
+en passant pinned       | 8/8/8/K2pP2r/8/8/8/7k w - d6 0 1
+lone pawn to promote    | 8/P6k/8/8/8/8/6K1/8 w - - 0 1
+in check                | rnbqkbnr/ppp2ppp/8/1B1pp3/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 3
+one legal move          | k7/8/1K6/8/8/8/8/7R b - - 0 1
+mate in two             | k7/8/2K5/8/8/8/8/7R w - - 0 1
+mate in three           | r5rk/5p1p/5R2/4B3/8/8/7P/7K w - - 0 1
+mate or stalemate       | 7k/5Q2/5K2/8/8/8/8/8 w - - 0 1
+stalemate if careless   | k7/8/1Q6/8/8/8/8/7K w - - 0 1
+fifty moves near        | 7k/8/8/8/8/8/8/R6K w - - 98 80
+pawn endgame            | 8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1
+queen sacrifice         | 2rr3k/pp3pp1/1nnqbN1p/3pN3/2pP4/2P3Q1/PPB4P/R4RK1 w - - 0 1
+italian                 | r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 4 5
+scotch, black to move   | r1b1k2r/ppppnppp/2n2q2/2b5/3NP3/2P1B3/PP3PPP/RN1QKB1R b KQkq - 4 7
+rook shuffle repeats    | 7k/8/8/8/8/8/8/R6K w - - 0 1 | a1a2 h8g8 a2a1
+forced back to a repeat  | 1k6/8/1K6/8/8/8/8/7R w - - 0 1 | h1h2 b8a8 h2h1
+knights go home         | rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 | g1f3 g8f6 f3g1 f6g8 b1c3 b8c6 c3b1
+after a short game      | rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 | e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1 g8f6 d2d4 e5d4 e4e5 d7d5 e5d6

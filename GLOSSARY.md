@@ -63,6 +63,14 @@ _Avoid_: Review, redo
 **Reference mode**:
 A deliberately plain way of running the search, with no pruning extras, whose results are comparable with a plain, slow search in the tests.
 
+**Plain search**:
+The slow search in Python that the reference mode is checked against. It shares the rules and the weights with the Rust search and nothing else.
+_Avoid_: Oracle, naive search
+
+**Pruning extra**:
+A way of making the search skip more than plain alpha-beta does, at some risk to its answer. Each one is added as its own measured change.
+_Avoid_: Heuristic, trick, optimisation
+
 ### Players
 
 **Player**:
@@ -81,6 +89,9 @@ _Avoid_: Baseline
 An outside engine at a pinned version with a published rating, used to fix the scale and to state the headline.
 _Avoid_: Anchor (unqualified), opponent, benchmark engine
 
+**Ladder player**:
+A player built in this project, as opposed to an outside engine or an anchor. Each stage adds at least one.
+
 **Evaluator**:
 The part of a search player that scores a position. The search stays the same while the evaluator changes.
 _Avoid_: Eval function, scorer
@@ -96,7 +107,7 @@ The one measuring stick: it plays matches between players and returns ratings wi
 _Avoid_: Benchmark, test suite
 
 **Match**:
-A fixed set of players, openings and rules, played as one run. Every pair of players meets, unless the match says each player meets only its nearest neighbours in strength.
+A fixed set of players, openings and rules, played as one run. Every pair of players meets, unless the match says each player meets only its nearest neighbours in strength, or names its new players, who are then in every pairing played.
 _Avoid_: Tournament, gauntlet (unless only some pairs meet)
 
 **Pairing**:

@@ -28,7 +28,10 @@
 - **Agent-written:** the Rust search, the harness, data pipelines, training code and plumbing.
 - **Kernels are test oracles.** The agent-written code must agree with the kernel on a fixed input set, so the hand-written code carries weight in the repo.
 - **Agreement needs a shared contract.** Each kernel and its counterpart fix the same conventions in writing before either is trusted.
-- **The search has a reference too, written by the agent.** Stage 1 has no kernel, so its oracle is a plain, slow search in the tests. Both fix a full-window reference mode with no pruning extras, the same leaf rule (quiescence on or off), and the same terminal, mate-distance and draw scores. The optimized search is then tested against the Rust reference mode.
+- **The search has a reference too, written by the agent.** Stage 1 has no kernel, so its oracle is a plain, slow search in the tests, written in Python on another chess library (`search/plain.py`). The Rust search has a reference mode that looks at every move with no table, no ordering and no cutoffs. The two share one set of rules, written at the top of `search/src/reference.rs`: the leaf rule (quiescence on or off), and the terminal, mate-distance and draw scores. The chain of checks has three links:
+  - The reference mode gives the same score as the Python search at every depth the Python search can finish.
+  - The search that plays gives the same score as the reference mode, with its table off at any depth, and with its table on up to four plies.
+  - Deeper than that the table can change a score without being wrong, so it is checked a third way: with the draw rules off and only results of equal depth read back, a position's score depends on the position alone, and the search must then score the same with and without its table at every depth.
 
 | Stage | Kernel | What it checks |
 |---|---|---|
@@ -116,7 +119,7 @@ chess-ladder/
   results/   # ratings and charts per run (the small results that stay in git)
   scripts/   # tool setup and the publishing guard
   viewer/    # terminal and web game viewers, reading the stored game record
-  search/    # Rust: one alpha-beta search, evaluator adapters, UCI
+  search/    # Rust: one alpha-beta search, evaluator adapters, UCI. Also the plain Python search it is checked against
   nets/      # Python: models, training, the net seam, searchless and PUCT players
   kernels/   # hand-written Python kernels and their tests
   lessons/   # one lesson per kernel: contract, hand case, hints and learn note
@@ -126,7 +129,7 @@ chess-ladder/
   runs/      # game files and logs per run (not in git)
 ```
 
-Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (matches, SPRT), `Ordo` (an outside rating tool, used only to cross-check our own fit in the tests), Stockfish (pinned version), Lc0 + Maia weights.
+Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `cozy-chess` (the board and legal moves in the Rust search, decision 11), `fastchess` (matches, SPRT), `Ordo` (an outside rating tool, used only to cross-check our own fit in the tests), Stockfish (pinned version), Lc0 + Maia weights.
 
 ## Harness rules (the comparison contract)
 
@@ -138,7 +141,7 @@ Tools: `uv`, `cargo`, `python-chess` (legality in Python code), `fastchess` (mat
   - *Ratings and the frontier:* 10s+0.1s, 1 thread, fixed hash. A move may overrun its clock by up to 10 ms before it counts as a loss on time, so that a few milliseconds of process scheduling do not decide games. The margin applies to every match after the Stage 0 pool run, which was played without it.
   - *A/B changes:* the same control, stopped by SPRT. Declare `elo0`, `elo1`, the Elo model, alpha, beta and a game cap in the ledger first; hitting the cap is an "inconclusive" result. SPRT gives a decision, not an effect size, so the reported gain and its error bars come from a separate fixed-size match.
   - *Reproducible checks:* a fixed node count, which is hardware-independent. Exact replay is claimed only for deterministic players (single thread, cleared hash, pinned weights). Strength-limited Stockfish and batched-inference players are stochastic and are assessed by repeated runs. Not every reference engine can take part: measured on 2026-12-15, Mufasa, Blunders, BBC, both Weiss versions and Ethereal 12.75 ignore a node limit, and Blunder 8.5.5 honours one but does not repeat exactly. Fixed-node checks against reference engines therefore use Rustic, Stash and Stockfish. The smoke test reports this for every player.
-- **A pool grows across runs.** A match file can name earlier runs, and one fit then covers its own games and theirs. A new player plays its own match against the players near it and does not make the whole pool play again. The runs must share the time control, move cap, opening book and machine.
+- **A pool grows across runs.** A match file can name earlier runs, and one fit then covers its own games and theirs. A new player plays its own match against the players near it and does not make the whole pool play again: the match names its new players, and only pairings that include one are played. The runs must share the time control, move cap, opening book and machine.
 - **Opponents within about ±200 of the player.** Lopsided scores blow up the error bars.
 - **Sample size:** 400 games gives about ±35 Elo (95%), 1,000 about ±21.
 - **Fit and error bars:** our own fit gives the ratings, on the standard Elo curve, with a draw counted as half a win and half a loss. It is tested against the hand-written Stage 0 kernel and against Ordo. The 95% intervals come from refitting 1,000 resampled copies of the results, where the unit resampled is an opening pair. An interval side that cannot be measured is reported as having no limit, not as a number.
@@ -162,6 +165,9 @@ For a stage with a kernel, "done when" also requires the learning gate. Each sta
 **Stage 1: Classic engine.**
 - Learn: minimax, alpha-beta, iterative deepening, quiescence, transposition table. Read Sunfish.
 - Build: the Rust search with a material + piece-square-table evaluator and a UCI front end.
+- The search starts plain: alpha-beta, iterative deepening, quiescence, a transposition table, and moves ordered by the table's move and then captures. It has no pruning extras. Each extra (killer moves, null-move pruning, late move reductions and the like) comes later as its own A/B match against the version before it, so that every gain has a number.
+- The evaluator's weights are hand-made, not fitted: the published "Simplified Evaluation Function" tables. They live in one text file that the Rust and Python code both read, and Stage 2 fits the same weights to data.
+- A rung of the ladder's own search is named for its method and the search version, as in `classic-0.1.0`. `scripts/build_search.sh` builds the binary and stamps it with its commit. The version goes up whenever a change makes the search play differently, so that a rating always belongs to one version.
 - Done when: rated, and the search's reference mode agrees with a plain, slow search in the tests.
 
 **Stage 2: Texel tuning.**
