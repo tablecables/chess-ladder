@@ -12,7 +12,9 @@ pairing that was not finished.
 A match file can name earlier runs in `with_runs`. Their games are then fitted
 together with this match's own, which is how a pool grows without everyone
 playing again. It can also name its `new` players: a pairing is then played
-only if one of them is in it, because the others have already met.
+only if one of them is in it, because the others have already met. And it can
+name players to leave out in `without`: the earlier runs' games with a player
+that has been retired are then dropped from the fit.
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ BOOKS = ROOT / "tools" / "books"
 MATCHES = ROOT / "matches"
 
 KEYS = {"name", "stage", "players", "openings", "book", "time_control", "max_moves", "seed",
-        "anchor", "anchor_rating", "neighbours", "time_margin_ms", "with_runs", "new", "notes"}
+        "anchor", "anchor_rating", "neighbours", "time_margin_ms", "with_runs", "new", "without", "notes"}
 FINISHED = re.compile(r"^Finished game (\d+) \((.+) vs (.+)\): (\S+) \{(.*)\}")
 FORFEIT = re.compile(r"loses on time|illegal move|disconnects|stalls")
 
@@ -55,6 +57,7 @@ class Match:
     time_margin_ms: int = 0         # how far a move may overrun the clock before it counts as a loss on time
     with_runs: tuple[str, ...] = () # earlier runs whose games are fitted together with this match's own
     new: tuple[str, ...] = ()       # the players new to the pool; a pairing with none of them is not played
+    without: tuple[str, ...] = ()   # retired players, whose games in the earlier runs are left out of the fit
 
     @property
     def pairings(self) -> list[tuple[str, str]]:
@@ -93,6 +96,11 @@ def parse(text: str, name: str) -> Match:
     new = data.get("new", [])
     if not isinstance(new, list) or not set(new) <= set(players):
         raise ValueError(f"match {name}: new must be a list of this match's players")
+    without = data.get("without", [])
+    if not isinstance(without, list) or not all(isinstance(player, str) and player for player in without):
+        raise ValueError(f"match {name}: without must be a list of player names")
+    if set(without) & set(players):
+        raise ValueError(f"match {name}: a player cannot both play and be left out")
     anchor = data.get("anchor")
     if anchor is not None and anchor not in players and not with_runs:      # it may come from an earlier run
         raise ValueError(f"match {name}: the anchor {anchor!r} is not one of the players")
@@ -105,7 +113,7 @@ def parse(text: str, name: str) -> Match:
     fields = {k: data[k] for k in ("time_control", "max_moves", "seed", "anchor_rating", "neighbours",
                                    "time_margin_ms") if k in data}
     return Match(name=name, stage=str(data["stage"]), players=players, openings=data["openings"],
-                 book=book, anchor=anchor, with_runs=tuple(with_runs), new=tuple(new), **fields)
+                 book=book, anchor=anchor, with_runs=tuple(with_runs), new=tuple(new), without=tuple(without), **fields)
 
 
 def load(path: Path) -> Match:

@@ -110,7 +110,8 @@ def earlier_games(run_id: str, match: Match, machine: str, runs: Path | None = N
 
     Ratings in one pool must come from the same rules and the same machine, so
     this refuses a run that differs in time control, move cap, opening book or
-    machine, and one whose games are not on this machine.
+    machine, and one whose games are not on this machine. Games with a player
+    the match leaves out are dropped.
     """
     stored = (results or RESULTS) / run_id / "ratings.json"
     pgn = (runs or RUNS) / run_id / "games.pgn"
@@ -122,7 +123,8 @@ def earlier_games(run_id: str, match: Match, machine: str, runs: Path | None = N
     if different:
         raise ValueError(f"cannot fit together with {run_id}: it differs in {', '.join(different)}")
     # An opening pair belongs to one run. Tagging the round keeps pairs from two runs apart when resampling.
-    return [replace(game, round=f"{run_id}:{game.round}") for game in fit.read_games(pgn)]
+    return [replace(game, round=f"{run_id}:{game.round}") for game in fit.read_games(pgn)
+            if game.white not in match.without and game.black not in match.without]
 
 
 def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, results_dir: Path,
@@ -169,6 +171,7 @@ def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, res
         "forfeits": sum(n for reason, n in endings.items() if reason in FORFEITS),
         "forfeits_by_player": forfeits_by_player(games),
         "included": [{"run_id": name, "games": len(theirs)} for name, theirs in (earlier or {}).items()],
+        "left_out": list(match.without),
         "anchor": {"player": anchor, "rating": anchor_rating}, "resamples": resamples,
         **rated_part(pool, anchor, anchor_rating, {p.name: p.kind for p in everyone},
                      {p.name: float(p.published["rating"]) for p in everyone if p.published}, resamples, match.seed),

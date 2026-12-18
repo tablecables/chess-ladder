@@ -122,3 +122,10 @@ def test_the_page_names_the_earlier_runs_that_were_fitted_in():
     assert "Fitted together with" not in page.render(RESULT)
     assert "bridge player" in page.render({**result, "ratings": [{**result["ratings"][2], "kind": "bridge"}]
                                            + result["ratings"][:2]})
+
+
+def test_the_page_names_the_players_left_out_of_the_fit():
+    result = {**json.loads(json.dumps(RESULT)), "left_out": ["retired-1.0"]}
+    html = page.render(result)
+    assert "<dt>Left out</dt>" in html and "<code>retired-1.0</code>. Retired from the pool" in html
+    assert "Left out" not in page.render(RESULT)

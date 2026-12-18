@@ -3,7 +3,7 @@ kind = "reference"
 cmd = "tools/bin/blunders-0.1.0"
 published = { list = "CCRL Blitz, 1 CPU", rating = 1265, error = 18, dated = "2026-12-12" }
 
-notes = "In the Stage 0 pool run it crashed in 6 of its 400 games, each time with an index error in its own search (negamax.rs), and each crash counted as a loss. It is marked for replacement by a sturdier engine of similar strength."
+notes = "Retired on 2026-12-18. It crashed in 7 of its 600 games, each time with an index error in its own search (negamax.rs), and each crash counted as a loss. Stash 9.0.1 took its place, and matches from then on leave its games out of the fit. The rung stays so that the earlier runs can still be read."
 
 [options]
 Hash = 16

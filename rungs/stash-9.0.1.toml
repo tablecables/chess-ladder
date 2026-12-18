@@ -1,0 +1,8 @@
+name = "stash-9.0.1"
+kind = "reference"
+cmd = "tools/bin/stash-9.0.1"
+published = { list = "CCRL Blitz, 1 CPU", rating = 1268, error = 24, dated = "2026-12-12" }
+notes = "Took the place of Blunders 0.1.0, which crashed, on 2026-12-18. An early version of the engine that Stash 17.0 and 19.0 are later versions of. It accepts a Hash option but has no transposition table yet, so the option does nothing. It reads input on a second thread and searches on one."
+
+[options]
+Hash = 16

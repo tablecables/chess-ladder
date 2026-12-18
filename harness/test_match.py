@@ -51,6 +51,15 @@ def test_only_pairings_with_a_new_player_are_played_when_the_match_names_them():
         match.parse(five + 'new = "c"\n', "m")
 
 
+def test_a_match_can_leave_retired_players_out_of_the_fit():
+    m = match.parse(GOOD + 'with_runs = ["20990101-000000-pool"]\nwithout = ["retired"]\n', "m")
+    assert m.without == ("retired",) and match.parse(GOOD, "m").without == ()
+    with pytest.raises(ValueError, match="cannot both play and be left out"):
+        match.parse(GOOD + 'without = ["a"]\n', "m")
+    with pytest.raises(ValueError, match="without must be"):
+        match.parse(GOOD + 'without = "retired"\n', "m")
+
+
 @pytest.mark.parametrize("change, message", [
     (('name = "m"', 'name = "n"'), "must match the file name"),
     (("openings = 5", "openings = 0"), "openings must be"),

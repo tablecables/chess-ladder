@@ -239,6 +239,13 @@ def test_an_earlier_runs_games_come_with_their_rounds_tagged_by_run(tmp_path):
     assert [(g.white, g.black, g.score, g.round) for g in games] == [("a", "b", 1.0, "old:1"), ("b", "a", 0.5, "old:1")]
 
 
+def test_games_with_a_player_the_match_leaves_out_are_dropped(tmp_path):
+    m = match.Match("m", "0", ("a", "c"), 1, with_runs=("old",), without=("b",))
+    assert run.earlier_games("old", m, "laptop", **earlier_run(tmp_path)) == []
+    other = match.Match("m", "0", ("a", "c"), 1, with_runs=("old",), without=("z",))
+    assert len(run.earlier_games("old", other, "laptop", runs=tmp_path / "runs", results=tmp_path / "results")) == 2
+
+
 @pytest.mark.parametrize("changes, word", [({"time_control": "60+1"}, "time_control"), ({"machine": "cpu-48"}, "machine"),
                                            ({"book": "other.epd", "max_moves": 200}, "max_moves, book")])
 def test_an_earlier_run_under_other_rules_or_from_another_machine_is_refused(tmp_path, changes, word):

@@ -130,6 +130,9 @@ def details(result: dict) -> str:
                      if result.get("off_scale") else "")),
         *([("Fitted together with", "; ".join(f"the {other['games']:,} games of run <code>{escape(other['run_id'])}</code>"
                                                 for other in result["included"]))] if result.get("included") else []),
+        *([("Left out", ", ".join(f"<code>{escape(player)}</code>" for player in result["left_out"])
+                        + ". Retired from the pool, so the earlier games with them are not in the fit.")]
+          if result.get("left_out") else []),
         ("Time control", f"{escape(result['time_control'].replace('+', ' seconds plus '))} seconds a move, "
                          f"one thread each"),
         ("Openings", f"{result['openings']} for each pairing from <code>{escape(result['book'])}</code>, "

@@ -1,0 +1,11 @@
+name = "stage0-stash9"
+stage = "0"
+players = ["rustic-alpha-1-depth-4", "mufasa-0.2.1", "stash-9.0.1", "rustic-alpha-1", "rustic-alpha-3.0.0"]
+neighbours = 2
+new = ["stash-9.0.1"]
+openings = 50
+time_margin_ms = 10
+anchor = "blunder-8.5.5"
+with_runs = ["20261217-164843-stage0-pool", "20261217-191941-stage0-bridge", "20261218-114619-stage1-classic"]
+without = ["blunders-0.1.0"]
+notes = "Stash 9.0.1 takes the place of Blunders 0.1.0, which crashed in 7 of its 600 games. It meets the players Blunders met, and Blunders' own games are left out of the fit from here on."

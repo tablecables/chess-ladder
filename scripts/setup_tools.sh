@@ -103,6 +103,17 @@ b_stash() { fetch "$1" https://github.com/mhouppin/stash-bot "$2"
   if [ "$ARCH" = x86_64 ]; then make -j"$JOBS" ARCH=x86-64-modern || make -j"$JOBS"; else make -j"$JOBS" ARCH=generic || make -j"$JOBS"; fi
   f=$(find . -maxdepth 1 -type f -perm -u+x -iname 'stash*' | head -1); cp "$f" "$BIN/$1"; }
 
+# Stash 9 keeps its makefile at the top of the repository, and needs two things to build with a
+# compiler of today. It calls a standard function without including its header, which newer
+# compilers refuse, so the header is passed on the command line. And it includes an x86-only
+# header that the plain build does not use. Other processors cannot compile that line, so it is
+# taken out for them. The checkout puts it back each time, so the source on disk stays as tagged.
+b_stash9() { fetch "$1" https://github.com/mhouppin/stash-bot "$2"
+  cd "$SRC/$1"; make fclean >/dev/null 2>&1 || true
+  if [ "$ARCH" != x86_64 ]; then sed -i.orig '/include <immintrin.h>/d' include/bitboard.h; fi
+  make -j"$JOBS" EXT_OFLAGS="-include stdlib.h" || return 1
+  cp stash-bot "$BIN/$1"; }
+
 b_blunder() { fetch "$1" https://github.com/deanmchris/blunder "$2"
   cd "$SRC/$1"; GO=$(go_bin); GOFLAGS=-mod=mod "$GO" build -o "$BIN/$1" ./blunder; }
 
@@ -139,6 +150,7 @@ blunders-0.1.0:blunders-0.1.0:b_blunders:0.1.0
 rustic-alpha-1:rustic-alpha-1:b_rustic:alpha-1
 rustic-alpha-3.0.0:rustic-alpha-3.0.0:b_rustic:alpha-3.0.0
 bbc-1.1:bbc-1.1:b_bbc:1.1
+stash-9.0.1:stash-9.0.1:b_stash9:v9
 stash-17.0:stash-17.0:b_stash:v17.0
 stash-19.0:stash-19.0:b_stash:v19.0
 blunder-8.5.5:blunder-8.5.5:b_blunder:v8.5.5
