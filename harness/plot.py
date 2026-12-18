@@ -67,8 +67,8 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
 
     # The left margin grows with the longest name. The two number columns sit at fixed distances right of the plot.
     longest = max(len(r["player"]) for r in rows)
-    left, right = max(0.2, (0.085 * longest + 0.35) / fig.get_figwidth()), 0.74
-    plot_inches = fig.get_figwidth() * (right - left)
+    margin_left, margin_right = max(0.2, (0.085 * longest + 0.35) / fig.get_figwidth()), 0.74
+    plot_inches = fig.get_figwidth() * (margin_right - margin_left)
     rating_x, interval_x = 1 + 0.093 / plot_inches, 1 + 0.534 / plot_inches
 
     for y, row in enumerate(rows):
@@ -108,7 +108,7 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
     ax.text(interval_x, len(rows) - 0.35, "95% interval", transform=ax.get_yaxis_transform(), ha="left", va="bottom",
             color=MUTED, fontsize=8)
 
-    fig.subplots_adjust(left=left, right=right, top=1 - 0.95 / fig.get_figheight(),
+    fig.subplots_adjust(left=margin_left, right=margin_right, top=1 - 0.95 / fig.get_figheight(),
                         bottom=(1.0 + extra) / fig.get_figheight())
     fig.text(0.02, 1 - 0.28 / fig.get_figheight(), title, color=TEXT, fontsize=13, fontweight="bold", va="top")
     if subtitle:
