@@ -1,0 +1,13 @@
+name = "stage0-bridge"
+stage = "0"
+players = [
+    "random", "greedy-capture", "one-ply",
+    "rustic-alpha-1-depth-1", "rustic-alpha-1-depth-2", "rustic-alpha-1-depth-3", "rustic-alpha-1-depth-4",
+    "mufasa-0.2.1", "blunders-0.1.0",
+]
+neighbours = 2
+openings = 50
+time_margin_ms = 10
+anchor = "blunder-8.5.5"
+with_runs = ["20261217-164843-stage0-pool"]
+notes = "Bridge players between the weak anchors and the weakest reference engines, which never traded a point in the pool run. Rustic Alpha 1 held to a search of 1 to 4 plies fills the gap. The games are fitted together with the pool run's, on the scale that Blunder 8.5.5 fixes."

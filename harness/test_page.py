@@ -102,3 +102,14 @@ def test_the_page_says_who_is_off_the_scale_and_who_forfeited():
     assert "The Games column above counts only games between rated players." in html
     assert "at commit <code>abc1234</code>, fitted at commit <code>def5678</code>" in html
     assert "Not on the scale" not in page.render(RESULT) and "fitted at commit" not in page.render(RESULT)
+
+
+def test_the_page_names_the_earlier_runs_that_were_fitted_in():
+    result = {**json.loads(json.dumps(RESULT)), "included": [{"run_id": "20980101-000000-pool", "games": 2700}]}
+    html = page.render(result)
+    assert "Fitted together with" in html
+    assert "the 2,700 games of run <code>20980101-000000-pool</code>" in html
+    assert "300 played in this run, of 300 planned" in html
+    assert "Fitted together with" not in page.render(RESULT)
+    assert "bridge player" in page.render({**result, "ratings": [{**result["ratings"][2], "kind": "bridge"}]
+                                           + result["ratings"][:2]})

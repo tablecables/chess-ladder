@@ -30,6 +30,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable
 
@@ -101,10 +102,31 @@ def forfeits_by_player(games: list[fit.Game]) -> dict[str, dict[str, int]]:
     return {player: dict(sorted(reasons.items())) for player, reasons in sorted(found.items())}
 
 
+def earlier_games(run_id: str, match: Match, machine: str, runs: Path | None = None,
+                  results: Path | None = None) -> list[fit.Game]:
+    """The games of an earlier run, to be fitted together with a new match.
+
+    Ratings in one pool must come from the same rules and the same machine, so
+    this refuses a run that differs in time control, move cap, opening book or
+    machine, and one whose games are not on this machine.
+    """
+    stored = (results or RESULTS) / run_id / "ratings.json"
+    pgn = (runs or RUNS) / run_id / "games.pgn"
+    if not stored.exists() or not pgn.exists():
+        raise ValueError(f"cannot fit together with {run_id}: its result or its games are not on this machine")
+    theirs = json.loads(stored.read_text())
+    ours = {"time_control": match.time_control, "max_moves": match.max_moves, "book": match.book, "machine": machine}
+    different = [key for key, value in ours.items() if theirs.get(key) != value]
+    if different:
+        raise ValueError(f"cannot fit together with {run_id}: it differs in {', '.join(different)}")
+    # An opening pair belongs to one run. Tagging the round keeps pairs from two runs apart when resampling.
+    return [replace(game, round=f"{run_id}:{game.round}") for game in fit.read_games(pgn)]
+
+
 def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, results_dir: Path,
             concurrency: int, machine: str = "laptop", commit: str = "unknown", resamples: int = 1000,
             report: Callable[[str], None] = print, fit_commit: str | None = None,
-            started_at: str | None = None, **paths) -> dict:
+            started_at: str | None = None, earlier: dict[str, list[fit.Game]] | None = None, **paths) -> dict:
     """Smoke-test, play, fit and chart one match. Returns the result that was written to `ratings.json`.
 
     Players the anchor trades points with, directly or through others, are
@@ -112,7 +134,9 @@ def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, res
     listed as off the scale, because the size of that gap cannot be measured.
     `commit` is the code the games were played with, and `fit_commit` the code
     that fitted them, when a run was picked up again later. `started_at` is
-    when the run first started, for a run that is being picked up.
+    when the run first started, for a run that is being picked up. `earlier`
+    holds the games of earlier runs, by run id, to fit together with this
+    match's own. Endings and forfeits are counted for this match's games only.
     """
     async def smoke_all():          # one at a time: a player that starts slowly on a busy machine can look broken
         return [await smoke.check(p, probe_nodes=False) for p in players]
@@ -127,7 +151,11 @@ def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, res
 
     games = fit.read_games(pgn)
     endings = Counter(g.termination or "unknown" for g in games)
-    anchor, anchor_rating = anchor_of(match, players)
+    pool = games + [game for theirs in (earlier or {}).values() for game in theirs]
+    known = {p.name for p in players}
+    everyone = players + [load_player(name) for name in sorted({g.white for g in pool} | {g.black for g in pool})
+                          if name not in known]
+    anchor, anchor_rating = anchor_of(match, everyone)
     result = {
         "run_id": run_id, "match": match.name, "stage": match.stage, "commit": commit,
         "fit_commit": fit_commit or commit, "machine": machine,
@@ -138,9 +166,10 @@ def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, res
         "games": len(games), "games_planned": match.games, "endings": dict(sorted(endings.items())),
         "forfeits": sum(n for reason, n in endings.items() if reason in FORFEITS),
         "forfeits_by_player": forfeits_by_player(games),
+        "included": [{"run_id": name, "games": len(theirs)} for name, theirs in (earlier or {}).items()],
         "anchor": {"player": anchor, "rating": anchor_rating}, "resamples": resamples,
-        **rated_part(games, anchor, anchor_rating, {p.name: p.kind for p in players},
-                     {p.name: float(p.published["rating"]) for p in players if p.published}, resamples, match.seed),
+        **rated_part(pool, anchor, anchor_rating, {p.name: p.kind for p in everyone},
+                     {p.name: float(p.published["rating"]) for p in everyone if p.published}, resamples, match.seed),
     }
     if result["rated"]:
         between = sum(pair["games"] for pair in result["pairs"] if pair["predicted"] is not None)
@@ -255,6 +284,8 @@ def summary(result: dict) -> str:
                  f"Endings: {endings}. Forfeits: {result['forfeits']}.")
     for player, reasons in result.get("forfeits_by_player", {}).items():
         lines.append(f"  {player} forfeited: " + ", ".join(f"{n} {FORFEIT_WORDS.get(r, r)}" for r, n in reasons.items()))
+    for other in result.get("included", []):
+        lines.append(f"Fitted together with the {other['games']} games of run {other['run_id']}.")
     if result["rated"]:
         signed = result["anchor"]["rating"] == 0
         rows = [("Player", "Rating", "95% interval", "Games", "Score")]
@@ -293,6 +324,8 @@ def ledger_result(result: dict) -> dict:
                                            or r["high"] is None else round(r["high"])] for r in result["ratings"]}
         if result.get("off_scale"):
             brief["off_scale"] = result["off_scale"]
+        if result.get("included"):
+            brief["with_runs"] = [other["run_id"] for other in result["included"]]
     else:
         brief["not_rated"] = result["problems"]
     return brief
@@ -314,6 +347,11 @@ def main(argv: list[str] | None = None) -> int:
 
     match = load_match(args.match)
     players = [load_player(name) for name in match.players]
+    try:
+        earlier = {name: earlier_games(name, match, args.machine) for name in match.with_runs}
+    except ValueError as err:
+        print(f"No games played: {err}.", file=sys.stderr)
+        return 2
     run_id = args.resume or time.strftime("%Y%m%d-%H%M%S") + "-" + match.name
     run_dir = RUNS / run_id
     results_dir = run_dir if args.scratch else RESULTS / run_id
@@ -347,7 +385,7 @@ def main(argv: list[str] | None = None) -> int:
           f"{concurrency} at a time, on {args.machine}")
     try:
         result = execute(match, players, run_id, run_dir, results_dir, concurrency, machine=args.machine,
-                         commit=played_with, fit_commit=commit, started_at=started_at,
+                         commit=played_with, fit_commit=commit, started_at=started_at, earlier=earlier,
                          resamples=args.resamples)
     except PlayersFailed as err:
         print(f"No games played. {err}", file=sys.stderr)

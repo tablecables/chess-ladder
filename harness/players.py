@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RUNGS = ROOT / "rungs"
 
-KINDS = ("weak-anchor", "reference", "ladder")
-KEYS = {"name", "kind", "cmd", "options", "published", "notes"}
+KINDS = ("weak-anchor", "bridge", "reference", "ladder")
+KEYS = {"name", "kind", "cmd", "options", "published", "depth", "notes"}
 PUBLISHED_KEYS = {"list", "rating", "error", "dated"}
 
 
@@ -27,6 +27,7 @@ class Player:
     cmd: tuple[str, ...]
     options: dict = field(default_factory=dict)
     published: dict | None = None
+    depth: int | None = None        # search no deeper than this many plies, whatever the clock allows
 
     def argv(self, root: Path = ROOT) -> list[str]:
         """The command that starts the player. A program inside the repo is made absolute."""
@@ -58,7 +59,10 @@ def parse(text: str, name: str) -> Player:
     if published is not None:
         if set(published) - PUBLISHED_KEYS or not {"list", "rating"} <= set(published):
             raise ValueError(f"rung {name}: published needs list and rating, and allows {sorted(PUBLISHED_KEYS)}")
-    return Player(name=name, kind=data["kind"], cmd=cmd, options=dict(options), published=published)
+    depth = data.get("depth")
+    if depth is not None and (not isinstance(depth, int) or depth < 1):
+        raise ValueError(f"rung {name}: depth must be a whole number of at least 1")
+    return Player(name=name, kind=data["kind"], cmd=cmd, options=dict(options), published=published, depth=depth)
 
 
 def load(name: str, rungs: Path = RUNGS) -> Player:

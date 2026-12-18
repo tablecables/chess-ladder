@@ -20,7 +20,8 @@ from harness import plot
 from harness.players import ROOT
 
 SITE = ROOT / "docs"
-KINDS = {"weak-anchor": "weak anchor", "reference": "reference engine", "ladder": "ladder player"}
+KINDS = {"weak-anchor": "weak anchor", "bridge": "bridge player", "reference": "reference engine",
+         "ladder": "ladder player"}
 MINUS = "−"
 
 STYLE = """
@@ -122,10 +123,13 @@ def details(result: dict) -> str:
     endings = ", ".join(f"{n:,} {'at the move cap' if reason == 'adjudication' else escape(reason)}"
                         for reason, n in result["endings"].items())
     items = [
-        ("Games", f"{result['games']:,} of {result['games_planned']:,} planned, in {len(result['pairs'])} pairings. "
-                  f"The Games column above counts only games between rated players."
-                  if result.get("off_scale") else
-                  f"{result['games']:,} of {result['games_planned']:,} planned, in {len(result['pairs'])} pairings"),
+        ("Games", (f"{result['games']:,} played in this run, of {result['games_planned']:,} planned"
+                   if result.get("included") else
+                   f"{result['games']:,} of {result['games_planned']:,} planned, in {len(result['pairs'])} pairings")
+                  + (". The Games column above counts only games between rated players."
+                     if result.get("off_scale") else "")),
+        *([("Fitted together with", "; ".join(f"the {other['games']:,} games of run <code>{escape(other['run_id'])}</code>"
+                                                for other in result["included"]))] if result.get("included") else []),
         ("Time control", f"{escape(result['time_control'].replace('+', ' seconds plus '))} seconds a move, "
                          f"one thread each"),
         ("Openings", f"{result['openings']} for each pairing from <code>{escape(result['book'])}</code>, "

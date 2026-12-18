@@ -218,3 +218,45 @@ def test_the_command_can_print_its_own_help(capsys):
         run.main(["--help"])
     assert stopped.value.code == 0
     assert "95% intervals" in capsys.readouterr().out
+
+
+# ---- fitting a match together with an earlier run -----------------------------------
+
+def earlier_run(tmp_path, **changes):
+    stored = {"time_control": "10+0.1", "max_moves": 300, "book": "8moves_v3.pgn", "machine": "laptop", **changes}
+    (tmp_path / "results" / "old").mkdir(parents=True)
+    (tmp_path / "results" / "old" / "ratings.json").write_text(json.dumps(stored))
+    (tmp_path / "runs" / "old").mkdir(parents=True)
+    (tmp_path / "runs" / "old" / "games.pgn").write_text(
+        '[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n1-0\n\n'
+        '[Round "1"]\n[White "b"]\n[Black "a"]\n[Result "1/2-1/2"]\n\n1/2-1/2\n')
+    return {"runs": tmp_path / "runs", "results": tmp_path / "results"}
+
+
+def test_an_earlier_runs_games_come_with_their_rounds_tagged_by_run(tmp_path):
+    m = match.Match("m", "0", ("a", "c"), 1, with_runs=("old",))
+    games = run.earlier_games("old", m, "laptop", **earlier_run(tmp_path))
+    assert [(g.white, g.black, g.score, g.round) for g in games] == [("a", "b", 1.0, "old:1"), ("b", "a", 0.5, "old:1")]
+
+
+@pytest.mark.parametrize("changes, word", [({"time_control": "60+1"}, "time_control"), ({"machine": "cpu-48"}, "machine"),
+                                           ({"book": "other.epd", "max_moves": 200}, "max_moves, book")])
+def test_an_earlier_run_under_other_rules_or_from_another_machine_is_refused(tmp_path, changes, word):
+    m = match.Match("m", "0", ("a", "c"), 1, with_runs=("old",))
+    with pytest.raises(ValueError, match=f"it differs in {word}"):
+        run.earlier_games("old", m, "laptop", **earlier_run(tmp_path, **changes))
+
+
+def test_an_earlier_run_whose_games_are_not_here_is_refused(tmp_path):
+    m = match.Match("m", "0", ("a", "c"), 1, with_runs=("gone",))
+    with pytest.raises(ValueError, match="not on this machine"):
+        run.earlier_games("gone", m, "laptop", runs=tmp_path, results=tmp_path)
+
+
+def test_the_summary_and_the_ledger_name_the_runs_that_were_fitted_in():
+    result = {**result_with([
+        {"player": "a", "rating": 107.5, "low": 60.2, "high": 150.0, "games": 100, "points": 65.0, "score": 0.65},
+        {"player": "b", "rating": 0.0, "low": None, "high": None, "games": 100, "points": 35.0, "score": 0.35}]),
+        "included": [{"run_id": "old", "games": 2700}]}
+    assert "Fitted together with the 2700 games of run old." in run.summary(result)
+    assert run.ledger_result(result)["with_runs"] == ["old"]

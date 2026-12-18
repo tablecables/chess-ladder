@@ -53,3 +53,13 @@ def test_load_names_the_known_rungs_when_one_is_missing(tmp_path):
     (tmp_path / "a.toml").write_text('name = "a"\nkind = "ladder"\ncmd = "x"\n')
     with pytest.raises(FileNotFoundError, match="Known rungs: a"):
         players.load("b", tmp_path)
+
+
+def test_a_rung_can_hold_a_player_to_a_fixed_depth():
+    from harness import players
+    text = 'name = "x"\nkind = "bridge"\ncmd = "bin/x"\ndepth = 2\n'
+    assert players.parse(text, "x").depth == 2 and players.parse(text, "x").kind == "bridge"
+    assert players.parse(text.replace("depth = 2\n", ""), "x").depth is None
+    import pytest
+    with pytest.raises(ValueError, match="depth must be"):
+        players.parse(text.replace("depth = 2", "depth = 0"), "x")

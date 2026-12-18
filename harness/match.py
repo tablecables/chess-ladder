@@ -8,6 +8,10 @@ opening is played twice by each pair that meets, once with each colour.
 Each pairing is its own fastchess call, played one after another, and its games
 are kept in their own file. A run that was cut short picks up at the first
 pairing that was not finished.
+
+A match file can name earlier runs in `with_runs`. Their games are then fitted
+together with this match's own, which is how a pool grows without everyone
+playing again.
 """
 
 from __future__ import annotations
@@ -29,7 +33,7 @@ BOOKS = ROOT / "tools" / "books"
 MATCHES = ROOT / "matches"
 
 KEYS = {"name", "stage", "players", "openings", "book", "time_control", "max_moves", "seed",
-        "anchor", "anchor_rating", "neighbours", "time_margin_ms", "notes"}
+        "anchor", "anchor_rating", "neighbours", "time_margin_ms", "with_runs", "notes"}
 FINISHED = re.compile(r"^Finished game (\d+) \((.+) vs (.+)\): (\S+) \{(.*)\}")
 FORFEIT = re.compile(r"loses on time|illegal move|disconnects|stalls")
 
@@ -48,6 +52,7 @@ class Match:
     anchor_rating: float | None = None
     neighbours: int | None = None   # each player meets only the players this many places either side of it
     time_margin_ms: int = 0         # how far a move may overrun the clock before it counts as a loss on time
+    with_runs: tuple[str, ...] = () # earlier runs whose games are fitted together with this match's own
 
     @property
     def pairings(self) -> list[tuple[str, str]]:
@@ -79,8 +84,11 @@ def parse(text: str, name: str) -> Match:
     book = data.get("book", Match.book)
     if not book.endswith((".pgn", ".epd")):
         raise ValueError(f"match {name}: book must be a .pgn or .epd file")
+    with_runs = data.get("with_runs", [])
+    if not isinstance(with_runs, list) or not all(isinstance(run, str) and run for run in with_runs):
+        raise ValueError(f"match {name}: with_runs must be a list of run ids")
     anchor = data.get("anchor")
-    if anchor is not None and anchor not in players:
+    if anchor is not None and anchor not in players and not with_runs:      # it may come from an earlier run
         raise ValueError(f"match {name}: the anchor {anchor!r} is not one of the players")
     neighbours = data.get("neighbours")
     if neighbours is not None and (not isinstance(neighbours, int) or neighbours < 1):
@@ -91,7 +99,7 @@ def parse(text: str, name: str) -> Match:
     fields = {k: data[k] for k in ("time_control", "max_moves", "seed", "anchor_rating", "neighbours",
                                    "time_margin_ms") if k in data}
     return Match(name=name, stage=str(data["stage"]), players=players, openings=data["openings"],
-                 book=book, anchor=anchor, **fields)
+                 book=book, anchor=anchor, with_runs=tuple(with_runs), **fields)
 
 
 def load(path: Path) -> Match:
@@ -108,6 +116,8 @@ def command(match: Match, pair: list[Player], pgn: Path, concurrency: int,
         args += ["-engine", f"cmd={program}", f"name={player.name}", f"dir={root}"]
         if rest:
             args.append("args=" + " ".join(rest))
+        if player.depth:
+            args.append(f"plies={player.depth}")
         for option, value in player.options.items():
             args.append(f"option.{option}={str(value).lower() if isinstance(value, bool) else value}")
     margin = [f"timemargin={match.time_margin_ms}"] if match.time_margin_ms else []

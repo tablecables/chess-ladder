@@ -1,0 +1,5 @@
+name = "rustic-alpha-1-depth-1"
+kind = "bridge"
+cmd = "tools/bin/rustic-alpha-1"
+depth = 1
+notes = "A bridge player: Rustic Alpha 1 held to a search of 1 plies. It moves at once and plays the same on any machine."

@@ -160,3 +160,17 @@ def test_a_run_that_was_cut_short_plays_only_what_is_missing(tmp_path):
     assert lines[0].startswith("[tiny] 3/4 games  pairing 2/2") and lines[-1].startswith("[tiny] 4/4 games")
     assert (out / "command.txt").read_text().count("\n") == 3                 # two calls, then one more
     assert set(json.loads((out / "pairings.json").read_text())) == {"r1-v-r2", "r2-v-r3"}
+
+
+def test_a_match_can_name_earlier_runs_and_take_its_anchor_from_them():
+    m = match.parse(GOOD + 'with_runs = ["20990101-000000-pool"]\nanchor = "someone-in-the-pool"\n', "m")
+    assert m.with_runs == ("20990101-000000-pool",) and m.anchor == "someone-in-the-pool"
+    with pytest.raises(ValueError, match="with_runs must be"):
+        match.parse(GOOD + 'with_runs = "20990101-000000-pool"\n', "m")
+
+
+def test_a_depth_limit_is_passed_to_the_match_runner_for_that_player_only(tmp_path):
+    m = match.parse(GOOD.replace('"a", "b", "c"', '"a", "b"'), "m")
+    players = [Player("a", "bridge", ("bin/a",), depth=3), Player("b", "reference", ("bin/b",))]
+    text = " ".join(match.command(m, players, tmp_path / "o.pgn", 1, root=tmp_path))
+    assert f"cmd=bin/a name=a dir={tmp_path} plies=3 -engine cmd=bin/b name=b dir={tmp_path} -each" in text
