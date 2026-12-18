@@ -103,14 +103,16 @@ def forfeits_by_player(games: list[fit.Game]) -> dict[str, dict[str, int]]:
 
 def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, results_dir: Path,
             concurrency: int, machine: str = "laptop", commit: str = "unknown", resamples: int = 1000,
-            report: Callable[[str], None] = print, fit_commit: str | None = None, **paths) -> dict:
+            report: Callable[[str], None] = print, fit_commit: str | None = None,
+            started_at: str | None = None, **paths) -> dict:
     """Smoke-test, play, fit and chart one match. Returns the result that was written to `ratings.json`.
 
     Players the anchor trades points with, directly or through others, are
     rated. A player that took no point off them, or dropped none to them, is
     listed as off the scale, because the size of that gap cannot be measured.
     `commit` is the code the games were played with, and `fit_commit` the code
-    that fitted them, when a run was picked up again later.
+    that fitted them, when a run was picked up again later. `started_at` is
+    when the run first started, for a run that is being picked up.
     """
     async def smoke_all():          # one at a time: a player that starts slowly on a busy machine can look broken
         return [await smoke.check(p, probe_nodes=False) for p in players]
@@ -129,7 +131,8 @@ def execute(match: Match, players: list[Player], run_id: str, run_dir: Path, res
     result = {
         "run_id": run_id, "match": match.name, "stage": match.stage, "commit": commit,
         "fit_commit": fit_commit or commit, "machine": machine,
-        "concurrency": concurrency, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
+        "concurrency": concurrency,
+        "started": started_at or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
         "seconds": round(seconds, 1), "time_control": match.time_control, "max_moves": match.max_moves,
         "book": match.book, "seed": match.seed, "openings": match.openings,
         "games": len(games), "games_planned": match.games, "endings": dict(sorted(endings.items())),
@@ -320,14 +323,17 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     run_dir.mkdir(parents=True, exist_ok=True)
     kept.write_text(args.match.read_text())
-    commit, stamp = git_commit(), run_dir / "commit.txt"        # the code the games are played with
-    if args.resume:                                             # keep the commit the run started on
+    commit, stamp, clock = git_commit(), run_dir / "commit.txt", run_dir / "started.txt"
+    if args.resume:                 # keep the commit the games were played with, and when the run first started
         earlier = results_dir / "ratings.json"
         played_with = (stamp.read_text().strip() if stamp.exists()
                        else json.loads(earlier.read_text())["commit"] if earlier.exists() else commit)
+        planned = next((r.get("planned_at") for r in ledger.merge(ledger.load()) if r["run_id"] == run_id), None)
+        started_at = clock.read_text().strip() if clock.exists() else planned or ledger.now()
     else:
-        played_with = commit
+        played_with, started_at = commit, ledger.now()
     stamp.write_text(played_with + "\n")
+    clock.write_text(started_at + "\n")
     concurrency = args.concurrency or default_concurrency()
     try:
         config = str(args.match.resolve().relative_to(ROOT))
@@ -341,7 +347,8 @@ def main(argv: list[str] | None = None) -> int:
           f"{concurrency} at a time, on {args.machine}")
     try:
         result = execute(match, players, run_id, run_dir, results_dir, concurrency, machine=args.machine,
-                         commit=played_with, fit_commit=commit, resamples=args.resamples)
+                         commit=played_with, fit_commit=commit, started_at=started_at,
+                         resamples=args.resamples)
     except PlayersFailed as err:
         print(f"No games played. {err}", file=sys.stderr)
         if not args.scratch:
