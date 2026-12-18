@@ -14,7 +14,7 @@ Stage 0, the harness, is done. Nineteen players are rated on one scale: three we
 
 A first frontier: strength against search effort. The grey staircase joins the players that no other player beats with less search.
 
-The full table, the fit check for every pairing and how the games were played are on the results page, [`docs/index.html`](docs/index.html), which is generated from the latest run. Every run, with its result and its lesson, is in [LEDGER.md](LEDGER.md).
+The full table, the fit check for every pairing and how the games were played are on the results page, [`docs/index.html`](docs/index.html), which is generated from the latest run. Every run, with its result and its lesson, is in [LEDGER.md](LEDGER.md). Runs from before 18 December 2026 record commit ids from an earlier history, and [docs/commit-ids.md](docs/commit-ids.md) maps them.
 
 ## Layout
 
