@@ -40,7 +40,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Full Stage 0 run on the laptop: 2,700 games in 27 pairings, played in 2 hours 10 minutes. The twelve reference engines are rated and the results page is built. The engines won all 300 games against the weak anchors, so those three are off the scale. (agent)
 - [x] Bridge players: Rustic Alpha 1 held to a search of 1 to 4 plies. Their match of 1,500 games, fitted together with the pool's 2,700, puts all 19 players on one scale, the weak anchors included. (agent)
 - [ ] Replace Blunders 0.1.0, which crashed in 6 of its 400 games, with a sturdier engine of similar strength. (agent)
-- [ ] Stage 0 note in the notes vault, reviewed together (both)
+- [ ] Stage 0 note: a draft is in the notes vault's inbox as `chess-ladder-stage-0-note.md`. Colin reviews it, puts the last section in his own words and files it. (Colin)
 - [ ] Check the whole history, then make the repo public. The history holds one stray engine profile file, added in commit `ccf70bb` and since removed. It has no private content, and can be dropped from the history at this step. (both)
 
 ## Next
