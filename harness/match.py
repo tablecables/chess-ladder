@@ -11,7 +11,8 @@ pairing that was not finished.
 
 A match file can name earlier runs in `with_runs`. Their games are then fitted
 together with this match's own, which is how a pool grows without everyone
-playing again.
+playing again. It can also name its `new` players: a pairing is then played
+only if one of them is in it, because the others have already met.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ BOOKS = ROOT / "tools" / "books"
 MATCHES = ROOT / "matches"
 
 KEYS = {"name", "stage", "players", "openings", "book", "time_control", "max_moves", "seed",
-        "anchor", "anchor_rating", "neighbours", "time_margin_ms", "with_runs", "notes"}
+        "anchor", "anchor_rating", "neighbours", "time_margin_ms", "with_runs", "new", "notes"}
 FINISHED = re.compile(r"^Finished game (\d+) \((.+) vs (.+)\): (\S+) \{(.*)\}")
 FORFEIT = re.compile(r"loses on time|illegal move|disconnects|stalls")
 
@@ -53,12 +54,14 @@ class Match:
     neighbours: int | None = None   # each player meets only the players this many places either side of it
     time_margin_ms: int = 0         # how far a move may overrun the clock before it counts as a loss on time
     with_runs: tuple[str, ...] = () # earlier runs whose games are fitted together with this match's own
+    new: tuple[str, ...] = ()       # the players new to the pool; a pairing with none of them is not played
 
     @property
     def pairings(self) -> list[tuple[str, str]]:
         """The pairs of players that meet, in the order they are played."""
         reach = self.neighbours or len(self.players)
-        return [(a, b) for i, a in enumerate(self.players) for b in self.players[i + 1:i + 1 + reach]]
+        pairs = [(a, b) for i, a in enumerate(self.players) for b in self.players[i + 1:i + 1 + reach]]
+        return [pair for pair in pairs if not self.new or set(pair) & set(self.new)]
 
     @property
     def games(self) -> int:
@@ -87,6 +90,9 @@ def parse(text: str, name: str) -> Match:
     with_runs = data.get("with_runs", [])
     if not isinstance(with_runs, list) or not all(isinstance(run, str) and run for run in with_runs):
         raise ValueError(f"match {name}: with_runs must be a list of run ids")
+    new = data.get("new", [])
+    if not isinstance(new, list) or not set(new) <= set(players):
+        raise ValueError(f"match {name}: new must be a list of this match's players")
     anchor = data.get("anchor")
     if anchor is not None and anchor not in players and not with_runs:      # it may come from an earlier run
         raise ValueError(f"match {name}: the anchor {anchor!r} is not one of the players")
@@ -99,7 +105,7 @@ def parse(text: str, name: str) -> Match:
     fields = {k: data[k] for k in ("time_control", "max_moves", "seed", "anchor_rating", "neighbours",
                                    "time_margin_ms") if k in data}
     return Match(name=name, stage=str(data["stage"]), players=players, openings=data["openings"],
-                 book=book, anchor=anchor, with_runs=tuple(with_runs), **fields)
+                 book=book, anchor=anchor, with_runs=tuple(with_runs), new=tuple(new), **fields)
 
 
 def load(path: Path) -> Match:

@@ -37,6 +37,20 @@ def test_everyone_meets_unless_the_match_names_a_reach():
     assert match.parse(five + "neighbours = 9\n", "m").pairings == match.parse(five, "m").pairings
 
 
+def test_only_pairings_with_a_new_player_are_played_when_the_match_names_them():
+    five = GOOD.replace('"a", "b", "c"', '"a", "b", "c", "d", "e"')
+    joining = match.parse(five + 'neighbours = 2\nnew = ["c"]\n', "m")
+    assert joining.pairings == [("a", "c"), ("b", "c"), ("c", "d"), ("c", "e")]
+    assert joining.games == 4 * 5 * 2
+    two_new = match.parse(five + 'neighbours = 1\nnew = ["a", "d"]\n', "m")
+    assert two_new.pairings == [("a", "b"), ("c", "d"), ("d", "e")]
+    assert match.parse(five + "new = []\n", "m").pairings == match.parse(five, "m").pairings
+    with pytest.raises(ValueError, match="new must be"):
+        match.parse(five + 'new = ["z"]\n', "m")
+    with pytest.raises(ValueError, match="new must be"):
+        match.parse(five + 'new = "c"\n', "m")
+
+
 @pytest.mark.parametrize("change, message", [
     (('name = "m"', 'name = "n"'), "must match the file name"),
     (("openings = 5", "openings = 0"), "openings must be"),
