@@ -363,9 +363,9 @@ def main(argv: list[str] | None = None) -> int:
     kept.write_text(args.match.read_text())
     commit, stamp, clock = git_commit(), run_dir / "commit.txt", run_dir / "started.txt"
     if args.resume:                 # keep the commit the games were played with, and when the run first started
-        earlier = results_dir / "ratings.json"
+        stored = results_dir / "ratings.json"
         played_with = (stamp.read_text().strip() if stamp.exists()
-                       else json.loads(earlier.read_text())["commit"] if earlier.exists() else commit)
+                       else json.loads(stored.read_text())["commit"] if stored.exists() else commit)
         planned = next((r.get("planned_at") for r in ledger.merge(ledger.load()) if r["run_id"] == run_id), None)
         started_at = clock.read_text().strip() if clock.exists() else planned or ledger.now()
     else:
