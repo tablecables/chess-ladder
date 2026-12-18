@@ -37,7 +37,9 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Fit check: a rated run reports the score the ratings predict for each pairing next to the score that happened, and marks the pairings that are further off than chance allows (agent)
 - [x] Widen: a match can have each player meet only its nearest neighbours, a run that is cut short can be picked up, and a results page is generated from a run. `matches/stage0-pool.toml` holds the whole pool. (agent)
 - [x] One-line guess for the Stage 0 pool run: no prior (Colin)
-- [ ] Full Stage 0 run on the laptop: `uv run python -m harness.run matches/stage0-pool.toml --page`. 2,700 games in 27 pairings, about three hours. If the reference engines never drop a point to the weak anchors, the pool cannot be rated as one, and it needs a bridge player first: a reference engine held to a low node count. (agent)
+- [x] Full Stage 0 run on the laptop: 2,700 games in 27 pairings, played in 2 hours 10 minutes. The twelve reference engines are rated and the results page is built. The engines won all 300 games against the weak anchors, so those three are off the scale. (agent)
+- [ ] Bridge players between the weak anchors and the weakest engines, so that the weak anchors get a rating: a reference engine held to a few low node counts, played against its neighbours and fitted together with the pool's games. (agent)
+- [ ] Replace Blunders 0.1.0, which crashed in 6 of its 400 games, with a sturdier engine of similar strength. (agent)
 - [ ] Stage 0 note in the notes vault, reviewed together (both)
 - [ ] Check the whole history, then make the repo public. The history holds one stray engine profile file, added in commit `ccf70bb` and since removed. It has no private content, and can be dropped from the history at this step. (both)
 
