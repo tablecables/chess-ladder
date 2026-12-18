@@ -5,6 +5,7 @@
 It smoke-tests every player, records the plan in the ledger, plays the games,
 fits ratings with 95% intervals, checks the fit against each pairing, draws the
 chart and records the result. With `--page` it also rebuilds the results page.
+A guess passed with `--guess` is kept privately in `learning/`, outside git.
 
 Game files and logs go to `runs/<run id>/`, which is not in git. The ratings
 and the chart go to `results/<run id>/`, which is. With `--scratch` nothing is
@@ -335,7 +336,7 @@ def ledger_result(result: dict) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("match", type=Path, help="a match file, e.g. matches/first-slice.toml")
-    parser.add_argument("--guess", default="no prior", help="a one-line guess at the result, written before the run")
+    parser.add_argument("--guess", help="a one-line guess at the result, made before the run and kept privately")
     parser.add_argument("--machine", default=os.environ.get("LADDER_MACHINE", "laptop"), help="machine alias")
     parser.add_argument("--concurrency", type=int, default=None, help="games played at once")
     parser.add_argument("--resamples", type=int, default=1000, help="refits used for the 95%% intervals")
@@ -381,7 +382,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.scratch and not args.resume:
         ledger.append(ledger.make_event(run_id, "planned", ledger.now(), stage=match.stage, kind="match",
-                                        config=config, machine=args.machine, commit=commit, guess=args.guess))
+                                        config=config, machine=args.machine, commit=commit))
+        if args.guess:
+            ledger.record_guess(run_id, args.guess)
     print(f"[{match.name}] run {run_id}: {match.games} games in {len(match.pairings)} pairings, "
           f"{concurrency} at a time, on {args.machine}")
     try:

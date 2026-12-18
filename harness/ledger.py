@@ -2,13 +2,16 @@
 
 `ledger.jsonl` is the source of truth. Each line is one event about one run:
 
-    planned   written before the run: stage, kind, config, machine, commit, guess
+    planned   written before the run: stage, kind, config, machine, commit
     finished  written after the run: result, cpu_hours, gpu_hours
     note      written any time: lesson
 
 Events are never edited or removed. A later event for the same run and field
 replaces the earlier value, so a correction is a new line. `LEDGER.md` is
 generated from the log and must not be edited by hand.
+
+A guess made before a run is the learner's own and is not part of the public
+record. It goes to `learning/guesses.jsonl`, which is not in git.
 """
 
 from __future__ import annotations
@@ -21,15 +24,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LOG = ROOT / "ledger.jsonl"
 TABLE = ROOT / "LEDGER.md"
+GUESSES = ROOT / "learning" / "guesses.jsonl"      # private: the folder is not in git
 
 EVENTS = {
-    "planned": {"stage", "kind", "config", "machine", "commit", "guess"},
+    "planned": {"stage", "kind", "config", "machine", "commit"},
     "finished": {"result", "cpu_hours", "gpu_hours"},
     "note": {"lesson"},
 }
-COLUMNS = ["run_id", "planned_at", "stage", "kind", "config", "guess", "machine",
+COLUMNS = ["run_id", "planned_at", "stage", "kind", "config", "machine",
            "commit", "cpu_hours", "gpu_hours", "result", "lesson"]
-HEADINGS = ["Run", "Planned (UTC)", "Stage", "Kind", "Config", "Guess", "Machine",
+HEADINGS = ["Run", "Planned (UTC)", "Stage", "Kind", "Config", "Machine",
             "Commit", "CPU h", "GPU h", "Result", "Lesson"]
 
 
@@ -47,6 +51,14 @@ def make_event(run_id: str, event: str, at: str, **fields) -> dict:
         raise ValueError("run_id is required")
     return {"run_id": run_id, "event": event, "at": at,
             **{k: v for k, v in fields.items() if v is not None}}
+
+
+def record_guess(run_id: str, guess: str, at: str | None = None, log: Path | None = None) -> None:
+    """Keep a guess made before a run, in the learner's private folder."""
+    log = log or GUESSES
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a") as f:
+        f.write(json.dumps({"run_id": run_id, "at": at or now(), "guess": guess}, sort_keys=True) + "\n")
 
 
 def append(record: dict, log: Path = LOG) -> None:
@@ -103,7 +115,7 @@ def main(argv: list[str] | None = None) -> None:
     plan.add_argument("run_id")
     for name in ("stage", "kind", "config", "machine", "commit"):
         plan.add_argument(f"--{name}", required=True)
-    plan.add_argument("--guess", default="no prior")
+    plan.add_argument("--guess", help="a guess at the result: kept privately, not in the ledger")
     fin = sub.add_parser("finish", help="record a run's result")
     fin.add_argument("run_id")
     fin.add_argument("--result", required=True, help="JSON object")
@@ -116,7 +128,9 @@ def main(argv: list[str] | None = None) -> None:
 
     if a.cmd == "plan":
         append(make_event(a.run_id, "planned", now(), stage=a.stage, kind=a.kind,
-                          config=a.config, machine=a.machine, commit=a.commit, guess=a.guess))
+                          config=a.config, machine=a.machine, commit=a.commit))
+        if a.guess:
+            record_guess(a.run_id, a.guess)
     elif a.cmd == "finish":
         append(make_event(a.run_id, "finished", now(), result=json.loads(a.result),
                           cpu_hours=a.cpu_hours, gpu_hours=a.gpu_hours))

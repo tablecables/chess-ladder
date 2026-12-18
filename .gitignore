@@ -38,3 +38,7 @@ tools/
 pgo/
 *.profraw
 *.profdata
+
+# the learner's own lesson logs and guesses stay private
+learning/*
+!learning/.gitkeep

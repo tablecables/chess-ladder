@@ -14,7 +14,7 @@ Stage 0, the harness, is done. Nineteen players are rated on one scale: three we
 
 A first frontier: strength against search effort. The grey staircase joins the players that no other player beats with less search.
 
-The full table, the fit check for every pairing and how the games were played are on the results page, [`docs/index.html`](docs/index.html), which is generated from the latest run. Every run, with its guess and its lesson, is in [LEDGER.md](LEDGER.md).
+The full table, the fit check for every pairing and how the games were played are on the results page, [`docs/index.html`](docs/index.html), which is generated from the latest run. Every run, with its result and its lesson, is in [LEDGER.md](LEDGER.md).
 
 ## Layout
 
@@ -33,7 +33,7 @@ The full table, the fit check for every pairing and how the games were played ar
 | `docs/adr/` | Short records of the decisions that were real trade-offs |
 | `docs/index.html` | The results page, generated from the pool's latest run |
 | `viewer/` | Terminal and web game viewers |
-| `learning/` | Tutor session state per stage |
+| `learning/` | The learner's own lesson logs and guesses (not in git) |
 | `data/` | Download and preprocessing scripts (data itself is not in git) |
 | `runs/` | Game files and logs per run (not in git) |
 

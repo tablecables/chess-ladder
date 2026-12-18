@@ -41,7 +41,7 @@ uv run python -m lessons status stage0    # where the lesson stands
 uv run python -m lessons watch stage0     # the tests pane
 ```
 
-Everything is logged in `learning/<stage>.jsonl`.
+Everything is logged in `learning/<stage>.jsonl`, which stays on your machine and out of git.
 
 ## Lessons
 

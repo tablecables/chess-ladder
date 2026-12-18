@@ -152,7 +152,7 @@ The append-only record of every run: what was planned, what resulted and what wa
 _Avoid_: Log, journal
 
 **Guess**:
-A one-line estimate with a range, written before a run. "No prior" is a valid guess.
+A one-line estimate with a range, made before a run. "No prior" is a valid guess. It is the learner's own and is kept out of the public record.
 _Avoid_: Prediction, hypothesis
 
 **Trace**:

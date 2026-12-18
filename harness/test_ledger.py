@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from harness import ledger
@@ -6,9 +8,9 @@ from harness import ledger
 def events():
     return [
         ledger.make_event("r1", "planned", "2026-01-01T00:00:00Z", stage="0", kind="match",
-                          config="rungs/a.toml", machine="laptop", commit="abc123", guess="no prior"),
+                          config="rungs/a.toml", machine="laptop", commit="abc123"),
         ledger.make_event("r2", "planned", "2026-01-02T00:00:00Z", stage="0", kind="match",
-                          config="rungs/b.toml", machine="cpu-48", commit="def456", guess="+300 to +500"),
+                          config="rungs/b.toml", machine="cpu-48", commit="def456"),
         ledger.make_event("r1", "finished", "2026-01-01T01:00:00Z", result={"elo": 412, "err": 35},
                           cpu_hours=0.5, gpu_hours=0.0),
         ledger.make_event("r1", "note", "2026-01-01T02:00:00Z", lesson="first | lesson"),
@@ -50,3 +52,16 @@ def test_bad_events_are_rejected():
         ledger.make_event("r1", "note", "2026-01-01T00:00:00Z", result={})
     with pytest.raises(ValueError):
         ledger.make_event("", "note", "2026-01-01T00:00:00Z", lesson="x")
+
+
+def test_a_guess_is_not_a_ledger_field_and_is_kept_in_a_file_of_its_own(tmp_path):
+    with pytest.raises(ValueError, match="does not take"):
+        ledger.make_event("r1", "planned", "2026-01-01T00:00:00Z", stage="0", kind="match", config="c",
+                          machine="laptop", commit="abc", guess="+100")
+    private = tmp_path / "learning" / "guesses.jsonl"
+    ledger.record_guess("r1", "+100 to +300", at="2026-01-01T00:00:00Z", log=private)
+    ledger.record_guess("r2", "no prior", at="2026-01-02T00:00:00Z", log=private)
+    lines = [json.loads(line) for line in private.read_text().splitlines()]
+    assert lines == [{"run_id": "r1", "at": "2026-01-01T00:00:00Z", "guess": "+100 to +300"},
+                     {"run_id": "r2", "at": "2026-01-02T00:00:00Z", "guess": "no prior"}]
+    assert "Guess" not in ledger.render([{"run_id": "r1", "planned_at": "2026-01-01T00:00:00Z"}])

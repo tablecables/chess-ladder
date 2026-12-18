@@ -5,7 +5,7 @@
 **Headline results**
 1. **Peak strength:** the strongest anchor engine a ladder player beats, e.g. "beats engine X, rated N on CCRL, over 1,000 games".
 2. **Efficient frontier:** Elo vs training compute vs time per move vs model size, with one command to reproduce any point.
-3. **The ledger:** every run with its config, cost, result and lesson, plus the guess made beforehand where there was one.
+3. **The ledger:** every run with its config, cost, result and lesson.
 
 **Why:** hands-on ML training (data, models, scaling) with an objective score, the evaluation-harness skill set, a public portfolio project, and a link back to Puzzle Star (move probability as puzzle difficulty).
 
@@ -14,12 +14,12 @@
 - Build the measuring stick first. A player doesn't count until the harness has rated it.
 - Breadth first in Stages 1–6, so the frontier gets drawn. Depth waits for Stage 7.
 - Give each method a bounded first experiment.
-- One living ledger: config, guess, machine alias, commit, CPU/GPU hours, result, lesson. The source of truth is `ledger.jsonl`, an append-only event log written by the harness. `LEDGER.md` is generated from it and never edited by hand.
+- One living ledger: config, machine alias, commit, CPU/GPU hours, result, lesson. The source of truth is `ledger.jsonl`, an append-only event log written by the harness. `LEDGER.md` is generated from it and never edited by hand.
 - One working queue (`TODO.md`): current steps, what is next, and an inbox for ideas.
 - **A stage with a kernel counts when its learning gate passes:** the stage's kernel is hand-written, its tests pass, and its function bodies have been written again from the bare headers at least two days later. The agent resets the file when that time comes.
 - **Only the ML stages have a kernel** (Stages 2 to 6), decided on 2026-12-17. The learner's own time goes to the machine-learning ideas. The Stage 0 kernel stands as written, without the rewrite, and Stage 1 has none.
 - **Tutoring happens in the chat, while the kernel is being written.** There is no separate tutor session and no written explanation to hand in.
-- **Guesses are a habit, not a gate.** Before a run, write a one-line guess with a range in the ledger. "No prior" is a valid entry. Don't spend time on it.
+- **Guesses are a habit, not a gate.** Before a run, make a one-line guess with a range. It is the learner's own and is kept privately in `learning/`, not in the ledger. "No prior" is a valid guess. Don't spend time on it.
 - **Every long run is watchable:** it prints a compact progress line (step or games done, current metric, rate, time left) and writes the same to its run folder.
 
 ## Who writes what
@@ -90,6 +90,7 @@ For now, game files stay on the laptop in `runs/` and the small results go in gi
 - Commits use a personal identity, set per repo.
 - Machines appear by alias only (`cpu-48`, `a100`). No hostnames, internal paths or work account names.
 - Data, weights and `.env` are gitignored. API keys live only in the environment.
+- The learner's lesson logs and guesses stay out of git, in `learning/`. Decided on 2026-12-18.
 - A secret scan runs before every push.
 - Stockfish and Lc0 run as separate binaries and are never linked or vendored.
 - The Pawn port is a rewrite from the write-up, not a copy of its code.
@@ -120,7 +121,7 @@ chess-ladder/
   kernels/   # hand-written Python kernels and their tests
   lessons/   # one lesson per kernel: contract, hand case, hints and learn note
   rungs/     # one named config per rated player
-  learning/  # per stage: the log of the lesson
+  learning/  # the learner's own lesson logs and guesses (not in git)
   data/      # download + preprocessing scripts (data gitignored)
   runs/      # game files and logs per run (not in git)
 ```

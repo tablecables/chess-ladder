@@ -9,12 +9,13 @@
 - Colin does not run commands. Run them yourself and report the result.
 - Never write, complete or correct kernel code, in chat or in a file.
 - When `lessons status` shows a rewrite is open, offer to start it, and run `lessons rewrite <stage>` once Colin says go. If he decides a kernel will not be rewritten, record it with `lessons waive <stage> --note "..."`.
-- Don't commit changes to a kernel file or to `learning/` unless asked: they are the learner's work in progress. Stage your own files by name.
+- Don't commit changes to a kernel file unless asked: it is the learner's work in progress. Stage your own files by name.
+- `learning/` holds Colin's lesson logs and guesses. It is private and never goes into git. Keep their content out of every tracked file too.
 - Don't write the agent-written counterpart of a kernel before that kernel passes its tests. It would put the answer in the repo.
 - Agent-written code that has a kernel must pass the agreement test against it.
 - Every player speaks UCI and passes `harness/smoke` before a rated run.
 - Rated runs follow the harness rules in SPEC.md: pinned versions, fixed time control, threads and hash, the named book, per-move logging.
-- Rated matches go through `uv run python -m harness.run <match file>`, which smoke-tests the players and records the plan and the result in the ledger. Pass `--guess` when there is one. Use `--scratch` only for throwaway checks. Record the lesson afterwards with `uv run python -m harness.ledger note`.
+- Rated matches go through `uv run python -m harness.run <match file>`, which smoke-tests the players and records the plan and the result in the ledger. Pass `--guess` when there is one: it is kept privately in `learning/`, not in the ledger. Use `--scratch` only for throwaway checks. Record the lesson afterwards with `uv run python -m harness.ledger note`.
 - A rated run that was cut short is picked up with `--resume <run id>`. Don't start it again under a new id.
 - Other runs are recorded by hand with `uv run python -m harness.ledger plan` and `finish`. Never edit `ledger.jsonl` or `LEDGER.md` directly.
 - When a first result would spoil a guess Colin has not made yet, do not run or reveal it. Test the code on a different pairing.
