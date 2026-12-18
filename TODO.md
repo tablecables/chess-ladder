@@ -41,7 +41,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Bridge players: Rustic Alpha 1 held to a search of 1 to 4 plies. Their match of 1,500 games, fitted together with the pool's 2,700, puts all 19 players on one scale, the weak anchors included. (agent)
 - [x] First frontier chart: Harness Elo against nodes searched per move, from the per-move records of the pool and bridge games. It is on the results page and in the readme. (agent)
 - [x] Lesson logs and guesses are private from 2026-12-18: `learning/` is out of git and the ledger carries no guesses. (agent)
-- [ ] Replace Blunders 0.1.0, which crashed in 6 of its 400 games, with a sturdier engine of similar strength. (agent)
+- [x] Replace Blunders 0.1.0, which crashed in 7 of its 600 games. Stash 9.0.1 took its place on 2026-12-18 and came out at 1360 with no crash or time loss in 400 games. Later matches name Blunders in `without`, which leaves its games out of the fit. (agent)
 - [ ] Stage 0 note: a draft is in the private notes vault. Colin reviews it, puts the last section in his own words and keeps it there for the blog post. (Colin)
 - [x] The whole history is checked: one identity on every commit, and no private names, paths or keys. It was rewritten once, on 2026-12-18, to take out the learner's private lesson log and guesses and a stray engine profile file. `docs/commit-ids.md` maps the commit ids that earlier runs recorded. (agent)
 - [x] The repo is public: https://github.com/tablecables/chess-ladder. It was deleted and created again on 2026-12-18 from the rewritten history, so no old commit is served. Later commits are pushed only on Colin's word. (agent)
