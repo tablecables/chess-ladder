@@ -21,6 +21,8 @@ MUTED = "#666666"
 GRID = "#e6e6e6"
 SERIES = "#257de0"      # harness ratings
 CONTEXT = "#8c8c8c"     # published ratings, shown for comparison only
+LADDER = "#00b894"      # the ladder's own players, which also get their own marker
+LADDER_MARKER = "*"
 
 CAVEAT = "Harness Elo is this pool's own scale. It is not a human rating or a rating from any website."
 
@@ -73,19 +75,22 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
 
     for y, row in enumerate(rows):
         rating, low, high = row["rating"], row["low"], row["high"]
+        ours = row.get("kind") == "ladder"
+        colour = LADDER if ours else SERIES
         if low is not None and high is not None:
             left = x_min if math.isinf(low) else low
             right = x_max if math.isinf(high) else high
-            ax.plot([left, right], [y, y], color=SERIES, linewidth=2, solid_capstyle="round", zorder=2)
+            ax.plot([left, right], [y, y], color=colour, linewidth=2, solid_capstyle="round", zorder=2)
             if math.isinf(low):
-                ax.plot([x_min], [y], marker="<", color=SERIES, markersize=7, zorder=3)
+                ax.plot([x_min], [y], marker="<", color=colour, markersize=7, zorder=3)
             if math.isinf(high):
-                ax.plot([x_max], [y], marker=">", color=SERIES, markersize=7, zorder=3)
+                ax.plot([x_max], [y], marker=">", color=colour, markersize=7, zorder=3)
         if row["player"] in published and abs(published[row["player"]] - rating) >= 1:
             ax.plot([published[row["player"]]], [y], marker="D", markersize=7, markerfacecolor=SURFACE,
                     markeredgecolor=CONTEXT, markeredgewidth=1.6, linestyle="none", zorder=3)
-        ax.plot([rating], [y], marker="o", markersize=9, markerfacecolor=SERIES,
-                markeredgecolor=SURFACE, markeredgewidth=2, linestyle="none", zorder=4)
+        ax.plot([rating], [y], marker=LADDER_MARKER if ours else "o", markersize=15 if ours else 9,
+                markerfacecolor=colour, markeredgecolor=SURFACE, markeredgewidth=1.5 if ours else 2,
+                linestyle="none", zorder=4)
         ax.text(rating_x, y, _number(rating, signed), transform=ax.get_yaxis_transform(), ha="left", va="center",
                 color=TEXT, fontsize=10, fontweight="bold")
         ax.text(interval_x, y, interval_text(rating, low, high), transform=ax.get_yaxis_transform(), ha="left",
@@ -119,11 +124,17 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
 
     keys = [Line2D([0], [0], color=SERIES, linewidth=2, marker="o", markersize=8, markerfacecolor=SERIES,
                    markeredgecolor=SURFACE, markeredgewidth=1.5, label="Harness rating, with 95% interval")]
+    if any(row.get("kind") == "ladder" for row in rows):
+        keys.append(Line2D([0], [0], color=LADDER, linewidth=2, marker=LADDER_MARKER, markersize=13,
+                           markerfacecolor=LADDER, markeredgecolor=SURFACE, markeredgewidth=1.2,
+                           label="Ladder player"))
     if published:
         keys.append(Line2D([0], [0], linestyle="none", marker="D", markersize=7, markerfacecolor=SURFACE,
                            markeredgecolor=CONTEXT, markeredgewidth=1.6, label="Published rating, for comparison"))
+    if len(keys) > 1:
         fig.legend(handles=keys, loc="lower right", bbox_to_anchor=(0.985, (0.36 + extra) / fig.get_figheight()),
-                   ncol=2, frameon=False, fontsize=8.5, labelcolor=TEXT, handletextpad=0.5, columnspacing=1.6)
+                   ncol=len(keys), frameon=False, fontsize=8.5, labelcolor=TEXT, handletextpad=0.5,
+                   columnspacing=1.6)
 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

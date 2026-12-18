@@ -72,6 +72,19 @@ def test_build_writes_the_numbers_and_a_chart(tmp_path):
     assert [p["player"] for p in stored["points"]] == ["shallow", "deep"] and stored["no_node_counts"] == ["silent"]
 
 
+def test_a_ladder_player_is_drawn_as_its_own_series(tmp_path):
+    points = [{"player": "ours-0.1.0", "kind": "ladder", "rating": 1800.0, "nodes_per_move": 500_000,
+               "seconds_per_move": 0.3, "moves": 100, "on_frontier": False},
+              {"player": "theirs", "kind": "reference", "rating": 2000.0, "nodes_per_move": 300_000,
+               "seconds_per_move": 0.2, "moves": 100, "on_frontier": True},
+              {"player": "held-depth-2", "kind": "bridge", "rating": 800.0, "nodes_per_move": 200,
+               "seconds_per_move": 0.0, "moves": 100, "on_frontier": True}]
+    with_ours = frontier.chart(points, tmp_path / "with.png").read_bytes()
+    without = frontier.chart([dict(p, kind="reference") if p["kind"] == "ladder" else p for p in points],
+                             tmp_path / "without.png").read_bytes()
+    assert with_ours != without and len(with_ours) > 20_000
+
+
 def test_build_says_when_the_game_files_are_missing(tmp_path):
     (tmp_path / "r").mkdir()
     (tmp_path / "r" / "ratings.json").write_text(json.dumps({"run_id": "gone", "ratings": []}))

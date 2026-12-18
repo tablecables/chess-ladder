@@ -30,7 +30,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 from harness.players import ROOT
-from harness.plot import CAVEAT, GRID, MUTED, SERIES, SURFACE, TEXT
+from harness.plot import CAVEAT, GRID, LADDER, LADDER_MARKER, MUTED, SERIES, SURFACE, TEXT
 
 RUNS = ROOT / "runs"
 SECOND = "#f47230"      # the second series: one engine held to fixed depths
@@ -139,13 +139,17 @@ def chart(points: list[dict], path: Path, subtitle: str = "", note: str = "") ->
         ax.step(xs, ys, where="post", color="#b3b3b3", linewidth=1.5, zorder=1)
 
     held = sorted((p for p in points if p["kind"] == "bridge"), key=lambda p: p["nodes_per_move"])
-    free = [p for p in points if p["kind"] != "bridge"]
+    ours = [p for p in points if p["kind"] == "ladder"]
+    free = [p for p in points if p["kind"] not in ("bridge", "ladder")]
     if len(held) > 1:
         ax.plot([p["nodes_per_move"] for p in held], [p["rating"] for p in held], color=SECOND, linewidth=2, zorder=2)
     ax.plot([p["nodes_per_move"] for p in held], [p["rating"] for p in held], linestyle="none", marker="s",
             markersize=8, markerfacecolor=SECOND, markeredgecolor=SURFACE, markeredgewidth=2, zorder=3)
     ax.plot([p["nodes_per_move"] for p in free], [p["rating"] for p in free], linestyle="none", marker="o",
             markersize=9, markerfacecolor=SERIES, markeredgecolor=SURFACE, markeredgewidth=2, zorder=4)
+    ax.plot([p["nodes_per_move"] for p in ours], [p["rating"] for p in ours], linestyle="none",
+            marker=LADDER_MARKER, markersize=17, markerfacecolor=LADDER, markeredgecolor=SURFACE,
+            markeredgewidth=1.5, zorder=5)
     low, high = min(p["nodes_per_move"] for p in points), max(p["nodes_per_move"] for p in points)
     ax.set_xlim(low / 2.5, high * 12)                       # room on the right for the labels
     ax.set_ylim(min(p["rating"] for p in points) - 250, max(p["rating"] for p in points) + 200)
@@ -174,12 +178,16 @@ def chart(points: list[dict], path: Path, subtitle: str = "", note: str = "") ->
     if subtitle:
         fig.text(0.02, 1 - 0.58 / height, subtitle, color=MUTED, fontsize=9, va="top")
     keys = [Line2D([0], [0], linestyle="none", marker="o", markersize=8, markerfacecolor=SERIES,
-                   markeredgecolor=SURFACE, markeredgewidth=1.5, label="Reference engine, on the game clock"),
+                   markeredgecolor=SURFACE, markeredgewidth=1.5, label="Reference engine"),
             Line2D([0], [0], color=SECOND, linewidth=2, marker="s", markersize=7, markerfacecolor=SECOND,
-                   markeredgecolor=SURFACE, markeredgewidth=1.5, label="Rustic Alpha 1, held to a fixed depth"),
-            Line2D([0], [0], color="#b3b3b3", linewidth=1.5, label="Frontier: most Elo for that much search")]
-    fig.legend(handles=keys, loc="lower left", bbox_to_anchor=(0.015, 0.62 / height), ncol=3, frameon=False,
-               fontsize=8.5, labelcolor=TEXT, handletextpad=0.5, columnspacing=1.4)
+                   markeredgecolor=SURFACE, markeredgewidth=1.5, label="Rustic Alpha 1 at a fixed depth"),
+            Line2D([0], [0], color="#b3b3b3", linewidth=1.5, label="Frontier: most Elo for that search")]
+    if ours:
+        keys.insert(0, Line2D([0], [0], linestyle="none", marker=LADDER_MARKER, markersize=13,
+                              markerfacecolor=LADDER, markeredgecolor=SURFACE, markeredgewidth=1.2,
+                              label="Ladder player"))
+    fig.legend(handles=keys, loc="lower left", bbox_to_anchor=(0.015, 0.62 / height), ncol=len(keys), frameon=False,
+               fontsize=8.5, labelcolor=TEXT, handletextpad=0.5, columnspacing=1.2)
     if note:
         fig.text(0.02, 0.36 / height, note, color=TEXT, fontsize=8, va="bottom")
     fig.text(0.02, 0.12 / height, CAVEAT, color=MUTED, fontsize=8, va="bottom")
