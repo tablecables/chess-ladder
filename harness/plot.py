@@ -65,6 +65,12 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
     fig.patch.set_facecolor(SURFACE)
     ax.set_facecolor(SURFACE)
 
+    # The left margin grows with the longest name. The two number columns sit at fixed distances right of the plot.
+    longest = max(len(r["player"]) for r in rows)
+    left, right = max(0.2, (0.085 * longest + 0.35) / fig.get_figwidth()), 0.74
+    plot_inches = fig.get_figwidth() * (right - left)
+    rating_x, interval_x = 1 + 0.093 / plot_inches, 1 + 0.534 / plot_inches
+
     for y, row in enumerate(rows):
         rating, low, high = row["rating"], row["low"], row["high"]
         if low is not None and high is not None:
@@ -80,9 +86,9 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
                     markeredgecolor=CONTEXT, markeredgewidth=1.6, linestyle="none", zorder=3)
         ax.plot([rating], [y], marker="o", markersize=9, markerfacecolor=SERIES,
                 markeredgecolor=SURFACE, markeredgewidth=2, linestyle="none", zorder=4)
-        ax.text(1.02, y, _number(rating, signed), transform=ax.get_yaxis_transform(), ha="left", va="center",
+        ax.text(rating_x, y, _number(rating, signed), transform=ax.get_yaxis_transform(), ha="left", va="center",
                 color=TEXT, fontsize=10, fontweight="bold")
-        ax.text(1.115, y, interval_text(rating, low, high), transform=ax.get_yaxis_transform(), ha="left",
+        ax.text(interval_x, y, interval_text(rating, low, high), transform=ax.get_yaxis_transform(), ha="left",
                 va="center", color=MUTED, fontsize=9)
 
     ax.set_yticks(range(len(rows)))
@@ -97,14 +103,12 @@ def ratings_chart(ratings: list[dict], path: Path, title: str, subtitle: str = "
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
 
-    ax.text(1.02, len(rows) - 0.35, "rating", transform=ax.get_yaxis_transform(), ha="left", va="bottom",
+    ax.text(rating_x, len(rows) - 0.35, "rating", transform=ax.get_yaxis_transform(), ha="left", va="bottom",
             color=MUTED, fontsize=8)
-    ax.text(1.115, len(rows) - 0.35, "95% interval", transform=ax.get_yaxis_transform(), ha="left", va="bottom",
+    ax.text(interval_x, len(rows) - 0.35, "95% interval", transform=ax.get_yaxis_transform(), ha="left", va="bottom",
             color=MUTED, fontsize=8)
 
-    longest = max(len(r["player"]) for r in rows)                # room for the longest name, in inches
-    left = max(0.2, (0.085 * longest + 0.35) / fig.get_figwidth())
-    fig.subplots_adjust(left=left, right=0.74, top=1 - 0.95 / fig.get_figheight(),
+    fig.subplots_adjust(left=left, right=right, top=1 - 0.95 / fig.get_figheight(),
                         bottom=(1.0 + extra) / fig.get_figheight())
     fig.text(0.02, 1 - 0.28 / fig.get_figheight(), title, color=TEXT, fontsize=13, fontweight="bold", va="top")
     if subtitle:
