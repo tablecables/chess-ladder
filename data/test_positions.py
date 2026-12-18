@@ -159,3 +159,18 @@ def test_the_start_of_a_file_is_fetched_once_and_recorded(tmp_path):
     assert record["source"].endswith("served_2099-01.pgn.zst")
     served.unlink()                                           # a second call must not need the source
     assert lichess.fetch_head("2099-01", 1, raw=tmp_path / "raw", url=url) == path
+
+
+def test_one_game_can_be_shown_with_what_the_filter_makes_of_each_position():
+    from data import show
+    text = show.kept_game(game(), Rules(skip_plies=2, per_game=2))
+    lines = text.splitlines()
+    assert "2000 v 1900" in lines[0] and "result 1-0" in lines[0]
+    assert "Label for every position of this game: 1.0" in lines[1]
+    table = [line for line in lines if line[:4].strip().isdigit()]
+    assert len(table) == 15
+    assert table[0].split()[:2] == ["2", "Nf3"] and table[0].endswith("quiet")
+    assert table[4].split()[1] == "Bxc6" and table[4].endswith("left out: a capture, promotion or check is played")
+    assert table[5].split()[1] == "...dxc6" and table[5].endswith("left out: follows a capture, promotion or check")
+    assert sum(" yes " in line for line in table) == 2
+    assert "The first position picked" in text and text.splitlines()[-1].count("/") == 7

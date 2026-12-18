@@ -104,27 +104,40 @@ def is_forcing(board: chess.Board, move: chess.Move) -> bool:
     return board.is_capture(move) or move.promotion is not None or board.gives_check(move)
 
 
-def quiet_positions(game: chess.pgn.Game, rules: Rules, counts: Counter | None = None) -> list[tuple[int, str]]:
-    """The quiet positions of a game past the opening, as (ply, FEN without move counters)."""
-    counts = counts if counts is not None else Counter()
+QUIET = "quiet"
+IN_CHECK = "in check"
+FOLLOWS = "follows a capture, promotion or check"
+PLAYED = "a capture, promotion or check is played"
+
+
+def walk(game: chess.pgn.Game, rules: Rules) -> Iterator[tuple[int, chess.Board, chess.Move, str]]:
+    """Every position of a game past the opening: its ply, the board, the move played from it, and its kind.
+
+    The kind is `QUIET` or the reason the position is not quiet. The board is
+    the game's own and moves on after each step, so copy it to keep it.
+    """
     board = game.board()
-    found = []
     after_forcing = False
     for ply, move in enumerate(game.mainline_moves()):
         forcing = is_forcing(board, move)
         if ply >= rules.skip_plies:
-            counts["positions past the opening"] += 1
-            if board.is_check():
-                counts["left out: in check"] += 1
-            elif after_forcing:
-                counts["left out: follows a capture, promotion or check"] += 1
-            elif forcing:
-                counts["left out: a capture, promotion or check is played"] += 1
-            else:
-                counts["quiet positions"] += 1
-                found.append((ply, board.epd()))
+            kind = IN_CHECK if board.is_check() else FOLLOWS if after_forcing else PLAYED if forcing else QUIET
+            yield ply, board, move, kind
         after_forcing = forcing
         board.push(move)
+
+
+def quiet_positions(game: chess.pgn.Game, rules: Rules, counts: Counter | None = None) -> list[tuple[int, str]]:
+    """The quiet positions of a game past the opening, as (ply, FEN without move counters)."""
+    counts = counts if counts is not None else Counter()
+    found = []
+    for ply, board, _, kind in walk(game, rules):
+        counts["positions past the opening"] += 1
+        if kind == QUIET:
+            counts["quiet positions"] += 1
+            found.append((ply, board.epd()))
+        else:
+            counts["left out: " + kind] += 1
     return found
 
 
@@ -178,8 +191,7 @@ def report(counts: Counter) -> str:
     lines.append(f"{kept:>9,}  games kept  ({kept / read:.0%})" if read else "")
     past = counts["positions past the opening"]
     lines.append(f"{past:>9,}  positions past the opening, in the games kept")
-    for label in ("left out: in check", "left out: follows a capture, promotion or check",
-                  "left out: a capture, promotion or check is played"):
+    for label in ("left out: " + IN_CHECK, "left out: " + FOLLOWS, "left out: " + PLAYED):
         lines.append(f"{counts[label]:>9,}  {label}  ({counts[label] / past:.0%})" if past else "")
     quiet = counts["quiet positions"]
     lines.append(f"{quiet:>9,}  quiet positions  ({quiet / past:.0%})" if past else "")
