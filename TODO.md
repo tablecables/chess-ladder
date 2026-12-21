@@ -69,7 +69,8 @@ Decided on 2026-12-16: everything runs on the laptop for now. These wait until s
 ## Ideas
 
 - Pruning extras for the search, one at a time, each as an A/B match against the version before it: killer moves, null-move pruning, late move reductions, a check extension, aspiration windows. The spec plans these. The first one needs the SPRT runner, which Stage 2 builds.
-- A stricter test of "quiet" for training positions: keep a position only when the engine's quiescence search gives the same score as its evaluator. The first filter judges by the moves the players made. To compare in the data walk-through.
+- Take training games from several points in a month's file, not only its start. The sample is under an hour of one night.
+- A stricter test of "quiet" for training positions: keep a position only when the engine's quiescence search gives the same score as its evaluator. The first filter judges by the moves the players made. On 5,000 of the sample's kept positions, checked on 2026-12-21, the engine's test agreed that 86% are quiet and found a capture that gains something in the other 14%. To settle in the data walk-through.
 - Terminal viewer polish: look at libghostty and Vercel's terminal library, two iterations at most.
 - Weak anchors report nothing per move, so their game records have no clock or policy data. Have them report the chance they gave the move they played.
 - World models, off Stage 6.

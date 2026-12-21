@@ -4,8 +4,8 @@
 
 Lichess publishes every rated game, one file a month, compressed with zstd. A
 recent month is tens of gigabytes. The games in a file are in the order they
-were played, so its first megabytes are simply the first hours of that month,
-which is sample enough to work with. The download stops at the size asked for.
+were played, so its first megabytes are simply the start of that month, which
+is sample enough to work with. The download stops at the size asked for.
 
 The file goes to `data/raw/`, which is not in git, with a small record beside
 it of where it came from and its checksum. Sources, licences and sizes are in

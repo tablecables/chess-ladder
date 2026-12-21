@@ -36,7 +36,7 @@ What each game carries, as far as it matters here:
 
 Things to know before trusting a label, all from the page's list of known problems: some games on 12 March 2021 have wrong results after a database outage, some games on 9 February 2021 were resigned after they had ended, and before March 2016 some players could play themselves in rated games. A handful of games have no moves at all.
 
-**What is on disk.** `data/raw/lichess_2024-01_first_25mb.pgn.zst` is the first 26,214,400 bytes of the January 2024 file, fetched by `uv run python -m data.lichess 2024-01 --megabytes 25`. Its own SHA-256 is recorded beside it in a `.json` file. The published checksum covers the whole month's file, so it cannot check a part. The sample holds 81,060 whole games, which are the first hours of that month.
+**What is on disk.** `data/raw/lichess_2024-01_first_25mb.pgn.zst` is the first 26,214,400 bytes of the January 2024 file, fetched by `uv run python -m data.lichess 2024-01 --megabytes 25`. Its own SHA-256 is recorded beside it in a `.json` file. The published checksum covers the whole month's file, so it cannot check a part. The sample holds 81,060 whole games, all begun in the first 54 minutes of that month. That is one hour of one night, so its mix of players is probably not the month's.
 
 **How it becomes training data.** `uv run python -m data.positions <file>` applies the position filter in `data/positions.py` and writes a table of positions, each labelled with its game's result. On the sample it keeps 11,394 games and 65,566 positions. The filter's rules are a first draft and are settled in the data walk-through before Stage 2 trains.
 
