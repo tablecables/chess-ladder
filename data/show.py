@@ -19,6 +19,7 @@ import chess.pgn
 
 from data.lichess import read_games
 from data.positions import QUIET, RESULTS, Rules, sample, walk, why_not
+from data.quiet import is_settled
 
 
 def headline(game: chess.pgn.Game) -> str:
@@ -34,6 +35,8 @@ def kept_game(game: chess.pgn.Game, rules: Rules) -> str:
              f"{'ply':>4}  {'move played':<12} {'picked':<7} what the filter says"]
     first = None
     for ply, board, move, kind in walk(game, rules):
+        if kind == QUIET and rules.settled and not is_settled(board.epd()):
+            kind = "a capture gains something"
         side = "" if board.turn == chess.WHITE else "..."
         lines.append(f"{ply:>4}  {side + board.san(move):<12} {'yes' if ply in picked else '':<7} "
                      f"{kind if kind == QUIET else 'left out: ' + kind}")

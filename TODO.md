@@ -53,8 +53,11 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] Stage 1: classic engine. The Rust search is written, with its board and legal moves from a library (decision 11). Its reference mode agrees with a plain search in Python, the search that plays agrees with the reference mode, and 23 deliberate faults were each caught by a test. Rated on 2026-12-18 as `classic-0.1.0`: 1836, level with Rustic Alpha 3.0.0, from 400 games against its four neighbours fitted with the pool's. (agent)
 - [x] Data inventory in `data/SOURCES.md`, a sample of 81,060 Lichess games, and a first position filter that prints what each rule removes. (agent)
 - [ ] Stage 1 note: a draft is in the private notes vault, with the search traced on one small position. Colin reads it when he likes. (Colin)
-- [ ] A data walk-through with Colin before Stage 2's training run: where the positions come from, how they are filtered and how they are labelled, shown on real examples with `data.show`. The filter's rules are settled here. He asked to explore this. (both)
-- [ ] Texel tuner and the Stage 2 training run. Waits for the kernel to pass and for the walk-through. The gain over `classic-0.1.0` is then measured by SPRT, with a fixed-size match for the error bars. (agent)
+- [x] Data rules for Stage 2, settled with Colin on 2026-12-22 from the walkthrough page. They are in the spec. `data.show` shows them on any game he wants to look at. (both)
+- [x] A/B runner, `harness.ab`: a sequential test between two versions of a player. (agent)
+- [ ] Stage 2 training list: about a million positions from the start of 16 months. (agent)
+- [ ] Texel tuner and the Stage 2 training run. Waits for the kernel to pass. The gain over `classic-0.1.0` is then tested with `harness.ab`, and sized with a match of 1,000 games. (agent)
+- [ ] After Stage 2, decide whether Stage 4 (transformers) comes before Stage 3 (NNUE). Its kernel is closer to what Colin wants to learn, and it does not depend on Stage 3. The cost is a weaker classic engine for longer. (both)
 
 ## Later: other machines
 
@@ -68,9 +71,7 @@ Decided on 2026-12-16: everything runs on the laptop for now. These wait until s
 
 ## Ideas
 
-- Pruning extras for the search, one at a time, each as an A/B match against the version before it: killer moves, null-move pruning, late move reductions, a check extension, aspiration windows. The spec plans these. The first one needs the SPRT runner, which Stage 2 builds.
-- Take training games from several points in a month's file, not only its start. The sample is under an hour of one night.
-- A stricter test of "quiet" for training positions: keep a position only when the engine's quiescence search gives the same score as its evaluator. The first filter judges by the moves the players made. On 5,000 of the sample's kept positions, checked on 2026-12-21, the engine's test agreed that 86% are quiet and found a capture that gains something in the other 14%. To settle in the data walk-through.
+- Pruning extras for the search, one at a time, each as an A/B match against the version before it: killer moves, null-move pruning, late move reductions, a check extension, aspiration windows. The spec plans these. They wait until the Stage 2 kernel passes.
 - Terminal viewer polish: look at libghostty and Vercel's terminal library, two iterations at most.
 - Weak anchors report nothing per move, so their game records have no clock or policy data. Have them report the chance they gave the move they played.
 - World models, off Stage 6.
@@ -82,7 +83,6 @@ Decided on 2026-12-16: everything runs on the laptop for now. These wait until s
 - Submit the Stage 7 engine to the CCRL rating list.
 - Scaling-law fits.
 - A way to scale up on Python syntax: a toolbox at the start of each lesson, syntax flashcards, and perhaps a short warm-up of "what does this print" questions in chat.
-- A second kernel for the stopping rule of A/B tests (SPRT), when A/B testing starts in Stage 2.
 - Agent research loops in Stage 7, with traces saved.
 
 ## Done

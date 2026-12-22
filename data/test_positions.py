@@ -103,7 +103,7 @@ def test_a_sample_is_labelled_with_the_result_and_is_the_same_every_time():
 def test_a_position_that_two_games_share_is_kept_once():
     counts = Counter()
     games = [game(site="first"), game(site="second"), game(site="third", BlackElo="1500")]
-    found = list(positions.positions(games, SHORT, counts))
+    found = list(positions.once_each(positions.positions(games, SHORT, counts), counts))
     assert len(found) == 7 and {p.game for p in found} == {"https://lichess.org/first"}
     assert counts["games read"] == 3 and counts["games kept"] == 2
     assert counts["games left out: a player rated under 1800"] == 1
@@ -174,3 +174,59 @@ def test_one_game_can_be_shown_with_what_the_filter_makes_of_each_position():
     assert table[5].split()[1] == "...dxc6" and table[5].endswith("left out: follows a capture, promotion or check")
     assert sum(" yes " in line for line in table) == 2
     assert "The first position picked" in text and text.splitlines()[-1].count("/") == 7
+
+
+def test_a_position_is_settled_when_no_capture_gains_anything():
+    from data.quiet import is_settled
+    assert is_settled(chess.STARTING_FEN)
+    assert not is_settled("4k3/8/8/4p3/8/8/8/4Q1K1 w - -")          # a free pawn
+    assert is_settled("4k3/8/3p4/4p3/8/8/8/4Q1K1 w - -")            # the same pawn, defended
+    assert is_settled("4k3/8/8/4p3/8/8/8/4Q1K1 b - -")              # the side to move has nothing to take
+    assert not is_settled("8/P6k/8/8/8/8/6K1/8 w - - 0 1")          # a pawn about to promote
+    assert not is_settled("4k3/8/8/8/8/8/4r3/4K3 w - -")            # in check
+
+
+def test_the_quick_quiescence_agrees_with_the_plain_search():
+    from data import quiet
+    from search import plain
+    weights, rng, compared = plain.read_weights(), __import__("random").Random(5), 0
+    while compared < 60:
+        board = chess.Board()
+        for _ in range(rng.randrange(4, 80)):
+            moves = list(board.legal_moves)
+            if not moves:
+                break
+            board.push(rng.choice(moves))
+        board = chess.Board(board.fen())
+        try:
+            slow = plain.Plain(weights, quiescence=True, budget=600).search(board, 0)
+        except plain.TooBig:
+            continue
+        assert quiet.settle(board, weights) == slow, board.fen()
+        if not board.is_check():
+            assert quiet.is_settled(board.fen()) == (slow == plain.evaluate(board, weights)), board.fen()
+        compared += 1
+
+
+def test_an_unsettled_pick_is_passed_over_for_another():
+    # Black leaves a pawn hanging on e5 for the whole game and nobody takes it.
+    loose = game("1. Nf3 e5 2. a3 a6 3. h3 h6 4. b3 b6 5. g3 g6")
+    counts = Counter()
+    picked = positions.sample(loose, Rules(skip_plies=2, per_game=99), counts)
+    without = positions.sample(loose, Rules(skip_plies=2, per_game=99, settled=False))
+    assert len(without) == 8 and len(picked) == 4                    # White to move: the pawn is there to take
+    assert all(" b " in p.fen for p in picked) and counts["left out: a capture gains something"] == 4
+    assert len(positions.sample(loose, Rules(skip_plies=2, per_game=3))) == 3
+
+
+def test_several_files_make_one_list_with_no_repeats(tmp_path):
+    paths = [tmp_path / f"{name}.pgn.zst" for name in "ab"]
+    paths[0].write_bytes(compressed(pgn(site="one") + pgn(site="two")))
+    paths[1].write_bytes(compressed(pgn(site="three") + pgn(BLUNDER, site="four")))
+    rules, results = Rules(skip_plies=2, per_game=99), []
+    for workers in (1, 2):
+        counts = Counter()
+        results.append(list(positions.once_each(positions.from_files(paths, rules, counts, workers), counts)))
+        assert counts["games read"] == 4
+    assert results[0] == results[1] and len({p.fen for p in results[0]}) == len(results[0])
+    assert {p.game[-3:] for p in results[0]} == {"one", "our"}

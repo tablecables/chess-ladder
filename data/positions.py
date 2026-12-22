@@ -1,14 +1,15 @@
 """The position filter: from games to labelled training positions.
 
     uv run python -m data.positions data/raw/lichess_2024-01_first_25mb.pgn.zst
+    uv run python -m data.positions data/raw/*.pgn.zst --name stage2        # many files into one list
 
 Texel tuning fits the evaluator to the results of real games. Its data is a
 list of positions, each labelled with how the game it came from ended. This
 module decides which games and which positions get in, and writes the list.
 
-Every rule here is a first draft, to be settled on real examples before the
-Stage 2 training run. The command prints how many games and positions each
-rule removes, so a rule's cost can be seen.
+The rules were settled on 2026-12-22, after a look at real examples. The
+command prints how many games and positions each rule removes, so a rule's cost
+can be seen.
 
 Which games:
 - both players rated at least `min_rating`, so the result says something about
@@ -26,6 +27,9 @@ Which positions:
   one in the middle of an exchange.
 - at most `per_game` from one game, picked at random, because positions from
   one game share a result and are close to copies of each other
+- settled: a pick is passed over, and another taken, when the engine finds a
+  capture that gains something (`data/quiet.py`). The players' moves alone miss
+  about one such position in seven.
 
 The label is the game's result from White's side: 1 for a White win, 0 for a
 Black win, and one half for a draw.
@@ -35,8 +39,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import random
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator
@@ -45,6 +51,7 @@ import chess
 import chess.pgn
 
 from data.lichess import ROOT, read_games
+from data.quiet import is_settled
 
 DERIVED = ROOT / "data" / "derived"
 RESULTS = {"1-0": 1.0, "0-1": 0.0, "1/2-1/2": 0.5}
@@ -56,6 +63,7 @@ class Rules:
     min_base_seconds: int = 180
     skip_plies: int = 16
     per_game: int = 6
+    settled: bool = True        # pass over a pick where the engine finds a capture that gains something
     seed: int = 1
 
 
@@ -147,15 +155,24 @@ def sample(game: chess.pgn.Game, rules: Rules, counts: Counter | None = None) ->
     quiet = quiet_positions(game, rules, counts)
     # Seeded by the game, so the same positions are picked whatever order the games come in.
     rng = random.Random(f"{rules.seed}:{address}")
-    picked = sorted(rng.sample(quiet, min(rules.per_game, len(quiet))))
+    counts = counts if counts is not None else Counter()
+    picked: list[tuple[int, str]] = []
+    for ply, fen in rng.sample(quiet, len(quiet)):              # all of them, in random order
+        if len(picked) == rules.per_game:
+            break
+        counts["picks tried"] += 1
+        if rules.settled and not is_settled(fen):
+            counts["left out: a capture gains something"] += 1
+            continue
+        picked.append((ply, fen))
+    picked.sort()
     result = RESULTS[game.headers["Result"]]
     return [Position(fen=fen, result=result, ply=ply, game=address) for ply, fen in picked]
 
 
 def positions(games: Iterable[chess.pgn.Game], rules: Rules, counts: Counter | None = None) -> Iterator[Position]:
-    """The labelled positions of every game that passes the rules. A position already seen is not repeated."""
+    """The labelled positions of every game that passes the rules."""
     counts = counts if counts is not None else Counter()
-    seen: set[str] = set()
     for game in games:
         counts["games read"] += 1
         reason = why_not(game.headers, rules)
@@ -163,13 +180,39 @@ def positions(games: Iterable[chess.pgn.Game], rules: Rules, counts: Counter | N
             counts["games left out: " + reason] += 1
             continue
         counts["games kept"] += 1
-        for position in sample(game, rules, counts):
-            if position.fen in seen:
-                counts["left out: the same position came from another game"] += 1
-                continue
-            seen.add(position.fen)
-            counts["positions kept"] += 1
-            yield position
+        yield from sample(game, rules, counts)
+
+
+def once_each(found: Iterable[Position], counts: Counter) -> Iterator[Position]:
+    """Leave out a position that came up before, in any game. The first one stays."""
+    seen: set[str] = set()
+    for position in found:
+        if position.fen in seen:
+            counts["left out: the same position came from another game"] += 1
+            continue
+        seen.add(position.fen)
+        counts["positions kept"] += 1
+        yield position
+
+
+def from_file(path: Path, rules: Rules) -> tuple[list[Position], Counter]:
+    counts: Counter = Counter()
+    return list(positions(read_games(path), rules, counts)), counts
+
+
+def from_files(paths: list[Path], rules: Rules, counts: Counter, workers: int = 1) -> Iterator[Position]:
+    """The positions of several files, each read by its own process, in the order the files are given."""
+    if len(paths) == 1 or workers == 1:
+        batches = (from_file(path, rules) for path in paths)
+        for found, theirs in batches:
+            counts.update(theirs)
+            yield from found
+        return
+    with ProcessPoolExecutor(workers) as pool:
+        for done, (found, theirs) in enumerate(pool.map(from_file, paths, [rules] * len(paths)), start=1):
+            counts.update(theirs)
+            print(f"[positions] {done}/{len(paths)} files  {counts['games read']:,} games read", flush=True)
+            yield from found
 
 
 def write(found: Iterable[Position], path: Path) -> None:
@@ -195,6 +238,9 @@ def report(counts: Counter) -> str:
         lines.append(f"{counts[label]:>9,}  {label}  ({counts[label] / past:.0%})" if past else "")
     quiet = counts["quiet positions"]
     lines.append(f"{quiet:>9,}  quiet positions  ({quiet / past:.0%})" if past else "")
+    tried, unsettled = counts["picks tried"], counts["left out: a capture gains something"]
+    lines.append(f"{tried:>9,}  picked at random and tried" if tried else "")
+    lines.append(f"{unsettled:>9,}  left out: a capture gains something  ({unsettled / tried:.0%})" if tried else "")
     lines.append(f"{counts['left out: the same position came from another game']:>9,}  "
                  "left out: the same position came from another game")
     lines.append(f"{counts['positions kept']:>9,}  positions kept, at most a few from each game")
@@ -203,14 +249,19 @@ def report(counts: Counter) -> str:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("games", type=Path, help="a zstd-compressed PGN file, as data.lichess fetches it")
+    parser.add_argument("games", type=Path, nargs="+", help="zstd-compressed PGN files, as data.lichess fetches them")
+    parser.add_argument("--name", help="name of the list; needed when there is more than one file")
     parser.add_argument("--min-rating", type=int, default=Rules.min_rating)
     parser.add_argument("--per-game", type=int, default=Rules.per_game)
+    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2), help="files read at once")
     args = parser.parse_args(argv)
+    if len(args.games) > 1 and not args.name:
+        parser.error("give the list a --name when it is made from more than one file")
     rules = Rules(min_rating=args.min_rating, per_game=args.per_game)
     counts: Counter = Counter()
-    out = DERIVED / (args.games.name.removesuffix(".pgn.zst") + ".positions.csv")
-    write(positions(read_games(args.games), rules, counts), out)
+    name = args.name or args.games[0].name.removesuffix(".pgn.zst")
+    out = DERIVED / f"{name}.positions.csv"
+    write(once_each(from_files(sorted(args.games), rules, counts, args.workers), counts), out)
     print(report(counts))
     print(f"\nWritten to {out.relative_to(ROOT)}")
 

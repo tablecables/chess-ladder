@@ -6,7 +6,7 @@ Every fact below was read from the source's own page or files on 2026-12-18. "Me
 
 | Source | Used by | Size to download | Licence | On disk now |
 |---|---|---|---|---|
-| Lichess rated games | Stage 2 (Texel tuning), Stage 4 (move prediction) | 30.9 GB for a recent month | CC0 | The first 25 MB of January 2024 |
+| Lichess rated games | Stage 2 (Texel tuning), Stage 4 (move prediction) | 30.9 GB for a recent month | CC0 | The first 25 MB of 16 months |
 | Lichess evaluations | Stage 3 (NNUE), Stage 4 (value targets) | 22.6 GB | CC0 | Nothing |
 | Lichess puzzles | Background to the puzzle test set | 311 MB | CC0 | Nothing |
 | DeepMind puzzle test set | Stage 4 (the puzzle benchmark) | 4.7 MB | See below | Nothing |
@@ -38,7 +38,7 @@ Things to know before trusting a label, all from the page's list of known proble
 
 **What is on disk.** `data/raw/lichess_2024-01_first_25mb.pgn.zst` is the first 26,214,400 bytes of the January 2024 file, fetched by `uv run python -m data.lichess 2024-01 --megabytes 25`. Its own SHA-256 is recorded beside it in a `.json` file. The published checksum covers the whole month's file, so it cannot check a part. The sample holds 81,060 whole games, all begun in the first 54 minutes of that month. That is one hour of one night, so its mix of players is probably not the month's.
 
-**How it becomes training data.** `uv run python -m data.positions <file>` applies the position filter in `data/positions.py` and writes a table of positions, each labelled with its game's result. On the sample it keeps 11,394 games and 65,566 positions. The filter's rules are a first draft and are settled in the data walk-through before Stage 2 trains.
+**How it becomes training data.** `uv run python -m data.positions <file>` applies the position filter in `data/positions.py` and writes a table of positions, each labelled with its game's result. On the sample it keeps 11,394 games and 65,566 positions. Those counts are from the first draft of the rules. Since 2026-12-22 the filter also passes over a pick where the engine finds a capture that gains something. The Stage 2 list is made from the first 25 MB of each month from September 2023 to December 2024, under the name `stage2`.
 
 ## Lichess evaluations
 
