@@ -55,7 +55,7 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [ ] Stage 1 note: a draft is in the private notes vault, with the search traced on one small position. Colin reads it when he likes. (Colin)
 - [x] Data rules for Stage 2, settled with Colin on 2026-12-22 from the walkthrough page. They are in the spec. `data.show` shows them on any game he wants to look at. (both)
 - [x] A/B runner, `harness.ab`: a sequential test between two versions of a player. (agent)
-- [ ] Stage 2 training list: about a million positions from the start of 16 months. (agent)
+- [x] Stage 2 training list: 981,620 positions from 169,511 games, from the start of 16 months. (agent)
 - [ ] Texel tuner and the Stage 2 training run. Waits for the kernel to pass. The gain over `classic-0.1.0` is then tested with `harness.ab`, and sized with a match of 1,000 games. (agent)
 - [x] Early data for the neural-net stages: the puzzle test set, and part 0 of the Lichess evaluations. Both are pinned and checked by `data.fetch`. (agent)
 - [ ] Before any net trains on the evaluations, draw blocks from all 20 parts. The parts are sorted by how often a position was analysed, so part 0 alone is skewed towards openings. (agent)
