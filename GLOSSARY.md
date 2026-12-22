@@ -144,6 +144,10 @@ _Avoid_: Unrated (which also covers players that have not played), infinite rati
 **Bridge player**:
 A player of a strength between two groups that never traded points, added so that the gap between them can be measured.
 
+**A/B test**:
+Two versions of one player, playing each other until the games show whether the new one is stronger. It gives a decision, never a size.
+_Avoid_: SPRT (which is the stopping rule), match (which has a fixed length)
+
 **Fit check**:
 The comparison, pairing by pairing, of the score the ratings predict with the score that happened. It shows when one rating per player does not describe a pool, which an interval cannot show.
 _Avoid_: Goodness of fit, residuals

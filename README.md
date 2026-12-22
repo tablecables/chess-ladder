@@ -63,6 +63,7 @@ uv run python -m harness.run matches/stage0-pool.toml --resume <run id>    # pic
 uv run python -m harness.run matches/stage0-bridge.toml --page # a later match, fitted together with the pool's games
 uv run python -m harness.run matches/stage1-classic.toml --page    # a new player joins by meeting only its neighbours
 uv run python -m harness.run matches/stage0-stash9.toml --page     # one engine replaces another, whose games are left out
+uv run python -m harness.ab matches/ab/<name>.toml             # is a new version stronger than the last one?
 uv run python -m viewer.replay runs/<run id>/games.pgn         # list the games of a run
 uv run python -m viewer.replay runs/<run id>/games.pgn 1       # step through game 1 in the terminal
 ```

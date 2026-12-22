@@ -17,6 +17,7 @@
 - Rated runs follow the harness rules in SPEC.md: pinned versions, fixed time control, threads and hash, the named book, per-move logging.
 - Rated matches go through `uv run python -m harness.run <match file>`, which smoke-tests the players and records the plan and the result in the ledger. Pass `--guess` when there is one: it is kept privately in `learning/`, not in the ledger. Use `--scratch` only for throwaway checks. Record the lesson afterwards with `uv run python -m harness.ledger note`.
 - A rated run that was cut short is picked up with `--resume <run id>`. Don't start it again under a new id.
+- A change to a player is tested against the version before it with `uv run python -m harness.ab matches/ab/<name>.toml`. Report its decision, never its score. The size of a gain comes from a fixed-length match.
 - Other runs are recorded by hand with `uv run python -m harness.ledger plan` and `finish`. Never edit `ledger.jsonl` or `LEDGER.md` directly.
 - When a first result would spoil a guess Colin has not made yet, do not run or reveal it. Test the code on a different pairing.
 - Every long run prints a compact progress line and writes the same to its run folder.

@@ -122,8 +122,12 @@ def load(path: Path) -> Match:
 
 
 def command(match: Match, pair: list[Player], pgn: Path, concurrency: int,
-            fastchess: Path = FASTCHESS, books: Path = BOOKS, root: Path = ROOT) -> list[str]:
-    """The fastchess command line for one pairing of this match, with its games written to `pgn`."""
+            fastchess: Path = FASTCHESS, books: Path = BOOKS, root: Path = ROOT,
+            extra: tuple[str, ...] = ()) -> list[str]:
+    """The fastchess command line for one pairing of this match, with its games written to `pgn`.
+
+    `extra` is added at the end. An A/B test uses it to ask for a sequential test.
+    """
     args = [str(fastchess)]
     for player in pair:
         program, *rest = player.argv(root)
@@ -145,7 +149,7 @@ def command(match: Match, pair: list[Player], pgn: Path, concurrency: int,
              "-event", match.name,
              "-pgnout", f"file={pgn}",
              "nodes=true", "nps=true", "seldepth=true", "timeleft=true", "latency=true"]
-    return args
+    return args + list(extra)
 
 
 @dataclass
@@ -159,6 +163,7 @@ class Progress:
     pairing: str = ""       # which pairing is being played, e.g. "3/27"
     pairing_done: int = 0           # games finished in the pairing being played
     pairing_seconds: float = 0.0    # time spent on it so far
+    llr: str = ""           # where a sequential test stands, when one is being run
 
     def line(self) -> str:
         """One line of progress.
@@ -175,10 +180,12 @@ class Progress:
         clock = f"{int(left) // 3600}:{int(left) % 3600 // 60:02d}:{int(left) % 60:02d}"
         where = f"pairing {self.pairing}  " if self.pairing else ""
         return (f"[{self.name}] {self.done}/{self.total} games  {where}{rate:.2f} games/s  "
-                f"{clock} left  {self.forfeits} forfeits")
+                f"{clock} left  {self.forfeits} forfeits" + (f"  LLR {self.llr}" if self.llr else ""))
 
     def take(self, line: str) -> bool:
         """Update from one line of fastchess output. True if the line reported a finished game."""
+        if line.startswith("LLR: "):
+            self.llr = line.split()[1]
         found = FINISHED.match(line)
         if not found:
             return False
