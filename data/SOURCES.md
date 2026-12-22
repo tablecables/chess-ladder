@@ -7,9 +7,9 @@ Every fact below was read from the source's own page or files on 2026-12-18. "Me
 | Source | Used by | Size to download | Licence | On disk now |
 |---|---|---|---|---|
 | Lichess rated games | Stage 2 (Texel tuning), Stage 4 (move prediction) | 30.9 GB for a recent month | CC0 | The first 25 MB of 16 months |
-| Lichess evaluations | Stage 3 (NNUE), Stage 4 (value targets) | 22.6 GB | CC0 | Nothing |
+| Lichess evaluations | Stage 3 (NNUE), Stage 4 (move and value targets) | 22.6 GB, or 44.1 GB in 20 parts | CC0 | Part 0 of 20 |
 | Lichess puzzles | Background to the puzzle test set | 311 MB | CC0 | Nothing |
-| DeepMind puzzle test set | Stage 4 (the puzzle benchmark) | 4.7 MB | See below | Nothing |
+| DeepMind puzzle test set | Stage 4 (the puzzle benchmark) | 4.7 MB | See below | All of it |
 
 ## Lichess rated games
 
@@ -53,7 +53,11 @@ Positions that Lichess users analysed in their browsers, with Stockfish's verdic
 
 Each line has a `fen` with no move counters and a list of `evals`. Each evaluation has the `depth` reached, the `knodes` searched, and one or more lines of play (`pvs`), each with a score in centipawns (`cp`) or a forced mate (`mate`). A position can carry several evaluations of different depth. The page recommends taking the deepest one and its first line.
 
-What the page does not say: which Stockfish versions made the evaluations, any minimum depth, or whose side `cp` is counted from. Depths in the first 40,987 lines run from 1 to 245 with a median of 29 (measured on the head of the file only). So Stage 3 must filter by depth, as the spec says, and must settle the point of view by checking a few positions by hand.
+What the page does not say: which Stockfish versions made the evaluations, any minimum depth, or whose side `cp` is counted from. Measured on 2026-12-22 on 56,000 rows of part 0: `cp` is counted from White's side. With Black to move and one side well ahead in material, its sign matched White's view in 87% of 596 rows and the side to move's in 13%.
+
+**The copy we use.** Lichess also publishes the evaluations on Hugging Face, as `Lichess/chess-position-evaluations`, under CC0. It is a table with one row for each line of play, in 20 Parquet files of about 2.2 GB. The version of 7 October 2026 holds 416,442,401 positions in 1,003,347,246 rows. On 2026-12-22 it downloaded at 10 to 15 MB a second, against 0.27 for the file above. `uv run python -m data.fetch evals-0000` fetches part 0 at that version and checks it against the published SHA-256.
+
+**The parts are not alike, so part 0 is not a fair sample.** The positions that people analysed most come first. Part 0 has about 15.0 million positions in 57,030,424 rows, which is 3.8 rows a position, while blocks of parts 10 and 19 have about 2.2 and 2.0. Part 0 also has more opening positions: 9% to 13% of them have 31 or 32 pieces on the board, against about 5% in the later parts. Part 0 is for building and testing the pipeline. A training set must draw blocks from all 20 parts.
 
 The file has no game ids. A split into training and test sets is therefore made by position, not by game.
 
@@ -78,7 +82,7 @@ The 10,000 puzzles used to test the players in "Grandmaster-Level Chess Without 
 - **Licence:** the repository's code is Apache 2.0. Of the data, its readme says: "Some portions of the dataset are in the public domain by a Creative Commons CC0 license from lichess.org. The remainder of the dataset is licensed under Creative Commons Attribution 4.0 (CC-BY)." It does not say which files are which. The puzzles are Lichess puzzles, so they are probably the CC0 part, but that is our reading and not the readme's statement. Crediting the paper costs nothing and covers both cases.
 - **Format:** plain CSV, not compressed.
 - **Size:** 4,705,735 bytes and 10,000 puzzles, rated from 399 to 2867 (measured).
-- **Checksum:** none is published in the repository. The storage server reports an MD5 of `25c0ed4842bd5ff5e507f00ca29b4d53`. The SHA-256 of the copy read on 2026-12-18 is `099d54e681a07b9e82b4462aaf5436a6e833edc6f56b92ea7c2d2413f7efbe48`, which is the value to pin when the file is first used.
+- **Checksum:** none is published in the repository. The storage server reports an MD5 of `25c0ed4842bd5ff5e507f00ca29b4d53`. The SHA-256 of the copy read on 2026-12-18 is `099d54e681a07b9e82b4462aaf5436a6e833edc6f56b92ea7c2d2413f7efbe48`, which `data/fetch.py` pins. `uv run python -m data.fetch puzzles` fetches the file and checks it.
 - **Columns:** `PuzzleId, Rating, PGN, Solution, FEN, Moves`. `PGN` is the game up to the puzzle and `Solution` is the answer in ordinary notation. `FEN` and `Moves` follow the Lichess convention above.
 
 Of the 10,000 puzzles, 9,995 are in today's Lichess puzzle file with the same position and moves (measured). The paper says the set was chosen following Nicholas Carlini's 2023 write-up on chess and language models, and that 1.33% of its positions also appear in the paper's training set. Our own training data must have every position on a puzzle's solution line removed, as the spec says.

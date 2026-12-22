@@ -57,6 +57,8 @@ An idea moves out of **Ideas** only when it meets the branch rule in the spec: i
 - [x] A/B runner, `harness.ab`: a sequential test between two versions of a player. (agent)
 - [ ] Stage 2 training list: about a million positions from the start of 16 months. (agent)
 - [ ] Texel tuner and the Stage 2 training run. Waits for the kernel to pass. The gain over `classic-0.1.0` is then tested with `harness.ab`, and sized with a match of 1,000 games. (agent)
+- [x] Early data for the neural-net stages: the puzzle test set, and part 0 of the Lichess evaluations. Both are pinned and checked by `data.fetch`. (agent)
+- [ ] Before any net trains on the evaluations, draw blocks from all 20 parts. The parts are sorted by how often a position was analysed, so part 0 alone is skewed towards openings. (agent)
 - [ ] After Stage 2, decide whether Stage 4 (transformers) comes before Stage 3 (NNUE). Its kernel is closer to what Colin wants to learn, and it does not depend on Stage 3. The cost is a weaker classic engine for longer. (both)
 
 ## Later: other machines

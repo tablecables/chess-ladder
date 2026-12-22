@@ -74,6 +74,7 @@ A run smoke-tests every player, plays the games with fastchess one pairing at a 
 
 ```
 uv run python -m data.lichess 2024-01 --megabytes 25           # the first 25 MB of one month of Lichess games
+uv run python -m data.fetch puzzles evals-0000                 # pinned files for the neural-net stages
 uv run python -m data.positions data/raw/<file>.pgn.zst        # the position filter, and what each rule removes
 uv run python -m data.show data/raw/<file>.pgn.zst             # what the filter makes of every position of one game
 ```
